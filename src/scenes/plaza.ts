@@ -94,8 +94,10 @@ export function buildPlaza(ctx: GameContext): GameScene {
   world.box([STAGE.x - STAGE.r * 0.92, 0, STAGE.z - STAGE.r * 0.92], [STAGE.x + STAGE.r * 0.92, STAGE.h, STAGE.z + STAGE.r * 0.92]);
   world.box([STAGE.x - STAGE.r * 0.6, 0, STAGE.z - STAGE.r - 0.15], [STAGE.x + STAGE.r * 0.6, STAGE.h, STAGE.z + STAGE.r + 0.15]);
   world.box([STAGE.x - STAGE.r - 0.15, 0, STAGE.z - STAGE.r * 0.6], [STAGE.x + STAGE.r + 0.15, STAGE.h, STAGE.z + STAGE.r * 0.6]);
-  for (let i = 0; i < 3; i++) box(statics, 2.2, 0.3, 0.45, plaster(Palette.cream), STAGE.x, 0.15 + i * 0.3, STAGE.z + STAGE.r + 1.1 - i * 0.42, { tile: 1 });
-  world.ramp([STAGE.x - 1.1, 0, STAGE.z + STAGE.r - 0.1], [STAGE.x + 1.1, STAGE.h, STAGE.z + STAGE.r + 1.4], "z", -1);
+  // the ramp tops out exactly at the stage's front edge so the last stride never meets a lip
+  const front = STAGE.z + STAGE.r + 0.15;
+  for (let i = 0; i < 3; i++) box(statics, 2.2, 0.3 * (i + 1), 0.62, plaster(Palette.cream), STAGE.x, 0.15 * (i + 1), front + 1.55 - i * 0.62, { tile: 1 });
+  world.ramp([STAGE.x - 1.1, 0, front], [STAGE.x + 1.1, STAGE.h, front + 1.86], "z", -1);
   // the guest musician's spot: a glowing rosette on the stage floor
   const spot = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.55, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(Palette.candle).multiplyScalar(1.5), transparent: true, opacity: 0.8 }));
   spot.rotation.x = -Math.PI / 2;
@@ -337,7 +339,7 @@ export function buildPlaza(ctx: GameContext): GameScene {
     triggers,
     npcs,
     spawns: {
-      from_market: { pos: new THREE.Vector3(-R + 2.6, 0, 0), yaw: Math.PI / 2 },
+      from_market: { pos: new THREE.Vector3(-R + 4.2, 0, 0), yaw: Math.PI / 2 },
       stage: { pos: new THREE.Vector3(STAGE.x + 0.9, STAGE.h, STAGE.z + 1.4), yaw: 0 },
     },
     env: { track: "plaza", camera: "exterior", killY: -8, bloom: 0.9, exposure: 1.1 },

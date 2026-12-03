@@ -225,21 +225,23 @@ export function buildBridges(ctx: GameContext): GameScene {
   box(facade, 16.6, 0.5, 7.6, plaster(INK), 0, 12.45, 0);
   for (let i = 0; i < 6; i++) box(facade, 0.9, 11, 0.8, plaster(0xe8dcc0), -6.5 + i * 2.6, 5.5, 3.6, { tile: 1 });
   // the skylight on the roof
-  const sky = new THREE.Mesh(new THREE.BoxGeometry(4, 0.3, 3), new THREE.MeshStandardMaterial({ color: 0x9fd8ff, emissive: 0x5fe0e8, emissiveIntensity: 0.6, roughness: 0.1, transparent: true, opacity: 0.7 }));
-  sky.position.set(2, 12.6, -33);
+  const sky = new THREE.Mesh(new THREE.BoxGeometry(4, 0.08, 3), new THREE.MeshStandardMaterial({ color: 0x9fd8ff, emissive: 0x5fe0e8, emissiveIntensity: 0.6, roughness: 0.1, transparent: true, opacity: 0.7 }));
+  sky.position.set(2, 12.43, -33);
   scene.add(sky);
   world.box([-6, 0, -36], [10, 12.4, -29]);
   // the chimney route over the archive (hidden): from Chela's roof, chimney by chimney
+  // 1.6 m caps with 0.6 m gaps: a walking hop lands safely, a running one sails past.
+  // The last chimney is flush with the Archive's roof.
   const chimneys: [number, number, number][] = [
-    [11.8, -21.6, 11.2],
-    [10.4, -23.6, 11.6],
-    [9.2, -25.6, 12.0],
-    [8.6, -27.8, 12.4],
+    [12.4, -21.8, 11.0],
+    [11.4, -24.0, 11.4],
+    [10.4, -26.2, 11.8],
+    [9.4, -28.4, 12.4],
   ];
   for (const [x, z, top] of chimneys) {
-    box(statics, 1.2, top, 1.2, plaster(0x8a5a4a), x, top / 2, z, { tile: 1 });
-    box(statics, 1.35, 0.2, 1.35, plaster(INK), x, top - 0.1, z, { tile: 1 });
-    world.box([x - 0.6, 0, z - 0.6], [x + 0.6, top, z + 0.6]);
+    box(statics, 1.6, top, 1.6, plaster(0x8a5a4a), x, top / 2, z, { tile: 1 });
+    box(statics, 1.75, 0.2, 1.75, plaster(INK), x, top - 0.1, z, { tile: 1 });
+    world.box([x - 0.8, 0, z - 0.8], [x + 0.8, top, z + 0.8]);
   }
   const skylightLetter = glowPickup(d, 2, 12.85, -31.2, Palette.candle, () => !st.hasItem("memory_skylight_letter"), "letter");
   void skylightLetter;
@@ -421,7 +423,7 @@ export function buildBridges(ctx: GameContext): GameScene {
       enabled: () => up() && armDir() !== "south" && ctx.player.position.z > -5.2,
     },
     { id: "letter_1", position: new THREE.Vector3(13.2, -0.6, 0.6), radius: 1.5, label: "Fish the letter out of the canal", action: letter("letter_1"), marker: 0, enabled: () => !st.hasItem("letter_1") && !st.has("letters_delivered") },
-    { id: "letter_2", position: new THREE.Vector3(-9.2, 5.8, -13.5), radius: 1.4, label: "Take the letter caught on the cable", action: letter("letter_2"), marker: 0, enabled: () => !st.hasItem("letter_2") && !st.has("letters_delivered") },
+    { id: "letter_2", position: new THREE.Vector3(-9.2, 6.3, -13.5), radius: 1.4, label: "Take the letter caught on the cable", action: letter("letter_2"), marker: 0, enabled: () => !st.hasItem("letter_2") && !st.has("letters_delivered") },
     { id: "letter_3", position: new THREE.Vector3(15.3, 10.4, -20.3), radius: 1.5, label: "Pick up the letter on the roof", action: letter("letter_3"), marker: 0, enabled: () => !st.hasItem("letter_3") && !st.has("letters_delivered") },
     { id: "skylight", position: new THREE.Vector3(2, 12.4, -31.2), radius: 1.6, label: "Look under the loose roof tile", action: () => ctx.talk("skylight_letter"), marker: 0, enabled: () => !st.hasItem("memory_skylight_letter") },
   ];
@@ -484,7 +486,7 @@ export function buildBridges(ctx: GameContext): GameScene {
     triggers,
     npcs,
     spawns: {
-      from_market: { pos: new THREE.Vector3(0, 0, 11.2), yaw: Math.PI },
+      from_market: { pos: new THREE.Vector3(0, 0, 9.6), yaw: Math.PI },
       from_archive: { pos: new THREE.Vector3(2, 8, -26), yaw: 0 },
     },
     env: { track: "bridges", camera: "exterior", killY: -6, bloom: 0.9, exposure: 1.1 },
@@ -499,7 +501,7 @@ export function buildBridges(ctx: GameContext): GameScene {
       if (armDir() === "south") out.push("The turntable bridge is pointing south — the quick way down. Turn the crank on the hub tower to swing it: north for the Archive, east for the trumpeter's tower.");
       if (!st.has("met_chela") && chelaHere()) out.push("Chela is on the highest roof to the east. Point the bridge east, cross, and climb the stair on the tower.");
       if (!st.has("archive_open")) out.push("The Archive terrace is to the north: point the bridge north.");
-      out.push("From Chela's roof, the chimneys to the west make a path over the Archive itself. Someone left something on its roof.");
+      out.push("From Chela's roof, the chimneys to the south-west make a path over the Archive itself. Someone left something on its roof.", "Walk (don't run) and hop from chimney to chimney: the tops are small, and a running jump sails past them.");
       return out;
     },
     onEnter: () => {

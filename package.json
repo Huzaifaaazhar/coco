@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "node tests/e2e/playthrough.mjs",
-    "assets:characters": "python tools/blender/build_characters.py"
+    "assets:characters": "python tools/blender/build_characters.py",
+    "test:e2e:city": "node tests/e2e/city.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

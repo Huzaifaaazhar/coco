@@ -1,5 +1,3 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GameState, emptyState } from "../../src/systems/state";
 import { apply, check, type Condition, type Effect } from "../../src/systems/conditions";
@@ -16,11 +14,8 @@ import { ARRANGEMENTS, CHARTS } from "../../src/data/puzzles";
 import { LINKS, PLACES, routeVia } from "../../src/data/world";
 import { Input, PAD_MAP, DEFAULT_BINDINGS } from "../../src/core/input";
 
-const SCENE_DIR = join(__dirname, "../../src/scenes");
-const sceneSrc = readdirSync(SCENE_DIR)
-  .filter((f) => f.endsWith(".ts"))
-  .map((f) => readFileSync(join(SCENE_DIR, f), "utf8"))
-  .join("\n");
+/** The scene sources as text, so the test can check every script and hook they mention. */
+const sceneSrc = Object.values(import.meta.glob("../../src/scenes/*.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>).join("\n");
 
 /** Every hook key a scene registers ("name:verb": () => …). */
 const SCENE_HOOKS = new Set([...sceneSrc.matchAll(/"([a-z_]+:[a-z_]+)": (\(\) =>|[a-zA-Z]+,)/g)].map((m) => m[1]));

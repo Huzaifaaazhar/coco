@@ -47,8 +47,8 @@ export function buildArchive(ctx: GameContext): GameScene {
   // the dais at the far end, reached by a gentle ramp
   box(statics, 20, DAIS_Y, 14, plaster(SEPIA), 0, DAIS_Y / 2, -19, { tile: 3 });
   world.box([-10, 0, -26], [10, DAIS_Y, -12]);
-  world.ramp([-3, 0, -12], [3, DAIS_Y, -10.4], "z", 1);
-  box(statics, 6, 0.1, 1.7, plaster(PAGE), 0, DAIS_Y / 2, -11.2, { tile: 1 }).rotation.x = -0.34;
+  world.ramp([-3, 0, -12], [3, DAIS_Y, -10.4], "z", -1);
+  box(statics, 6, 0.1, 1.7, plaster(PAGE), 0, DAIS_Y / 2, -11.2, { tile: 1 }).rotation.x = 0.36;
   // steps either side of the ramp are just decorative ledges (blocked)
   for (const s of [-1, 1]) {
     world.box([s > 0 ? 3 : -10, 0, -12.1], [s > 0 ? 10 : -3, DAIS_Y, -11.9]);
@@ -94,17 +94,19 @@ export function buildArchive(ctx: GameContext): GameScene {
     g.rotation.y = r;
     statics.add(g);
     const free = Math.abs(x) < 7;
-    const w = free ? 3.2 : 3.2;
-    box(g, w, 5.2, 0.9, shelfWood, 0, 2.6, 0, { tile: 1 });
-    for (let k = 0; k < 6; k++) box(g, w + 0.1, 0.08, 1.0, mat(0x5a3a22), 0, 0.3 + k * 0.92, 0, { cast: false });
+    const w = 3.2;
+    // an open case: back panel, side boards and shelves, so the jars show
+    box(g, w, 5.2, 0.12, shelfWood, 0, 2.6, free ? 0 : -0.39, { tile: 1 });
+    for (const sx of [-1, 1]) box(g, 0.1, 5.2, 0.9, shelfWood, (sx * (w - 0.1)) / 2, 2.6, 0, { tile: 1 });
+    for (let k = 0; k < 6; k++) box(g, w, 0.08, 0.9, mat(0x5a3a22), 0, 0.3 + k * 0.92, 0, { cast: false });
     if (free) world.boxAt(x, 2.6, z, w, 5.2, 0.9);
     else world.boxAt(x, 2.6, z, 0.9, 5.2, w);
     // jars on both faces of free stacks, the front face of wall shelves
     for (let row = 0; row < 5; row++)
       for (let c = 0; c < 7; c++) {
         const lx = -1.35 + c * 0.45;
-        const ly = 0.48 + row * 0.92;
-        const lz = free && (c + row) % 2 ? -0.32 : 0.32;
+        const ly = 0.47 + row * 0.92;
+        const lz = free && (c + row) % 2 ? -0.24 : 0.24;
         const p = new THREE.Vector3(lx, ly, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), r).add(new THREE.Vector3(x, 0, z));
         // older memories (higher, further back) are dimmer: forgotten
         const fade = THREE.MathUtils.clamp(0.25 + ((si * 7 + c * 3 + row * 5) % 11) / 11 - (z < -8 ? 0.2 : 0), 0.08, 1);
@@ -357,7 +359,7 @@ export function buildArchive(ctx: GameContext): GameScene {
     triggers,
     npcs,
     spawns: {
-      from_bridges: { pos: new THREE.Vector3(0, 0, 2.6), yaw: Math.PI },
+      from_bridges: { pos: new THREE.Vector3(0, 0, 1.2), yaw: Math.PI },
     },
     env: { track: "archive", camera: "exterior", killY: -6, bloom: 0.85, exposure: 1.05 },
     updatables,

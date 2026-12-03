@@ -617,7 +617,7 @@ export function buildAfterlife(ctx: GameContext): GameScene {
     spawns: {
       bridge: { pos: new THREE.Vector3(0, 0, R + 9), yaw: Math.PI },
       plaza: { pos: new THREE.Vector3(0, 0, 6), yaw: Math.PI },
-      summit: { pos: new THREE.Vector3(summit.position.x, topY, topZ + 1.2), yaw: 0 },
+      summit: { pos: new THREE.Vector3(summit.position.x, topY, topZ + 0.8), yaw: Math.PI },
     },
     env: { track: "afterlife", camera: "exterior", killY: -12, bloom: 0.85, exposure: 1.15 },
     updatables,

@@ -16,12 +16,12 @@ export const OFFERINGS = ["offering_comb", "offering_ring", "offering_candle", "
 
 /** Lily pads across the pond: [x, z, radius]. Centres ~2.2 m apart, so each crossing is a short jump. */
 export const LILY_PADS: [number, number, number][] = [
-  [6.2, -5.6, 0.75],
-  [7.6, -7.6, 0.7],
-  [6.8, -9.8, 0.7],
-  [8.4, -11.6, 0.75],
-  [10.2, -12.9, 0.7],
-  [9.6, -14.6, 0.75],
+  [6.2, -5.6, 0.85],
+  [7.6, -7.6, 0.8],
+  [6.8, -9.8, 0.8],
+  [8.4, -11.6, 0.85],
+  [10.2, -12.9, 0.8],
+  [9.6, -14.6, 0.85],
 ];
 const STONES: [number, number][] = [
   [10.7, -10.3],
@@ -104,7 +104,7 @@ export function buildGarden(ctx: GameContext): GameScene {
     p.receiveShadow = true;
     scene.add(p);
     pads.push(p);
-    world.box([x - r * 0.8, -0.4, z - r * 0.8], [x + r * 0.8, 0.1, z + r * 0.8], { noCamera: true });
+    world.box([x - r * 0.9, -0.4, z - r * 0.9], [x + r * 0.9, 0.1, z + r * 0.9], { noCamera: true }); // a square just inside the round pad
     sphere(scene, 0.12, glow(WHITE, 1.6), x + r * 0.4, 0.18, z - r * 0.3);
   }
   updatables.push((_dt, t) => pads.forEach((p, i) => (p.position.y = 0.04 + Math.sin(t * 1.5 + i) * 0.025)));
@@ -393,7 +393,7 @@ export function buildGarden(ctx: GameContext): GameScene {
     triggers,
     npcs,
     spawns: {
-      from_market: { pos: new THREE.Vector3(0, 0, 11), yaw: Math.PI },
+      from_market: { pos: new THREE.Vector3(0, 0, 9.4), yaw: Math.PI },
     },
     env: { track: "garden", camera: "exterior", killY: -0.9, bloom: 1.0, exposure: 1.15 },
     updatables,

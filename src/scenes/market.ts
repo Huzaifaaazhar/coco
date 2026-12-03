@@ -509,16 +509,16 @@ export function buildMarket(ctx: GameContext): GameScene {
     npcs,
     spawns: {
       from_landing: { pos: new THREE.Vector3(0, 0, 12.5), yaw: Math.PI },
-      from_plaza: { pos: new THREE.Vector3(14.2, 0, 6), yaw: -Math.PI / 2 },
-      from_garden: { pos: new THREE.Vector3(-8, 0, -12.4), yaw: 0 },
-      from_bridges: { pos: new THREE.Vector3(7, 0, -12.4), yaw: 0 },
+      from_plaza: { pos: new THREE.Vector3(12.6, 0, 6), yaw: -Math.PI / 2 },
+      from_garden: { pos: new THREE.Vector3(-8, 0, -10.8), yaw: 0 },
+      from_bridges: { pos: new THREE.Vector3(7, 0, -10.8), yaw: 0 },
     },
     env: { track: "market", camera: "exterior", killY: -8, bloom: 0.8, exposure: 1.1 },
     updatables,
     hooks,
     hints: () => {
       if (!st.has("met_pita")) return ["Someone near the gondola is waving at you — the courier by the south end of the market."];
-      if (!st.has("met_lucho")) return ["Look for the giant guitar sign on the east side of the market: that's Lucho's workshop."];
+      if (!st.has("met_lucho")) return ["Look for the giant guitar sign on the east side of the market: that's Lucho's workshop.", "From the Instrument Tree, head east towards the plaza arch; Lucho stands under the guitar sign, just south of it."];
       if (!st.has("lucho_pegs_given")) {
         const out: string[] = [];
         if (!st.hasItem("tuning_peg_crates")) out.push("Lucho said the rosewood peg fell into the crate with the rosette — the ring pattern round a guitar's soundhole. The crates are stacked by the west arcade.", "Of the four painted crates (sun, rosette, moon, star), search the one with three teal rings.");
