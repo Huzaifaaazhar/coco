@@ -100,7 +100,12 @@ export function buildBridges(ctx: GameContext): GameScene {
   });
   boundary(d, -16.4, -30, -16, 14, 0, 16, true);
   boundary(d, 16, -30, 16.4, 14, 0, 16, true);
-  boundary(d, -16, -30.4, 16, -30, 0, 16, true);
+  // the north wall stops at the Archive façade, whose roof is part of the hidden route
+  boundary(d, -16, -30.4, -6, -30, 0, 16, true);
+  boundary(d, 10, -30.4, 16, -30, 0, 16, true);
+  boundary(d, -6.4, -36.4, 10.4, -36, 12.4, 4);
+  boundary(d, -6.4, -36, -6, -29.4, 12.4, 4);
+  boundary(d, 10, -36, 10.4, -29.4, 12.4, 4);
 
   // ---------------------------------------------------------------- Tier A: the west terrace (top y 4)
   const tierA = building({ x: -12, z: -10, w: 8, d: 12, h: 4, wall: Palette.cobalt, trim: CYAN, door: Palette.woodDark, face: 1, roof: "flat", seed: 61, windowsLit: 0.9 });
@@ -222,7 +227,7 @@ export function buildBridges(ctx: GameContext): GameScene {
   facade.position.set(2, 0, -32.5);
   statics.add(facade);
   box(facade, 16, 12.4, 7, plaster(0xc9b48a), 0, 6.2, 0, { tile: 3 });
-  box(facade, 16.6, 0.5, 7.6, plaster(INK), 0, 12.45, 0);
+  box(facade, 16.6, 0.5, 7.6, plaster(INK), 0, 12.15, 0); // roof slab, flush with the walkable top (12.4)
   for (let i = 0; i < 6; i++) box(facade, 0.9, 11, 0.8, plaster(0xe8dcc0), -6.5 + i * 2.6, 5.5, 3.6, { tile: 1 });
   // the skylight on the roof
   const sky = new THREE.Mesh(new THREE.BoxGeometry(4, 0.08, 3), new THREE.MeshStandardMaterial({ color: 0x9fd8ff, emissive: 0x5fe0e8, emissiveIntensity: 0.6, roughness: 0.1, transparent: true, opacity: 0.7 }));

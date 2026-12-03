@@ -51,7 +51,7 @@ They jump the rooftop, chimney, gazebo and lily-pad routes, play every
 melody, fail and retry puzzles, and check save/continue. Both also require
 zero console errors. They load Playwright from the environment (it is not a
 project dependency) and write screenshots to `tests/e2e/output/`. Latest runs:
-**Part One 30/30, Part Two E2E_CITY_RESULT**.
+**Part One 30/30, Part Two 87/87** checks passed.
 
 You need a browser with WebGL 2. Add these to the URL if you need them:
 

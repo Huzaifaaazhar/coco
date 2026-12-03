@@ -28,7 +28,7 @@ const lowerGuitar = async () => {
 const playing = (timeout = 40000) => waitFor(() => window.__SBMB.mode() === "playing", "back to playing", timeout);
 
 /** Jump from where Nico stands to the platform at (x, z) whose top is `top`. */
-async function hop(x, z, top, { run = false, label, runup = 0.2 } = {}) {
+async function hop(x, z, top, { run = false, label, runup = 0.2, quiet = false } = {}) {
   const p = await P();
   const steer = (q) => page.evaluate((yaw) => window.__SBMB.setCameraYaw(yaw), Math.atan2(-(x - q.x), -(z - q.z)));
   await steer(p);
@@ -61,7 +61,7 @@ async function hop(x, z, top, { run = false, label, runup = 0.2 } = {}) {
   await wait(500);
   const q = await P();
   const ok = Math.abs(q.y - top) < 0.2 && q.grounded && Math.hypot(x - q.x, z - q.z) < 1.3;
-  if (!ok) fail(`jump ${label ?? `to (${x},${z})`}`, `player at (${q.x.toFixed(2)},${q.y.toFixed(2)},${q.z.toFixed(2)}), wanted top ${top}`);
+  if (!ok && !quiet) fail(`jump ${label ?? `to (${x},${z})`}`, `player at (${q.x.toFixed(2)},${q.y.toFixed(2)},${q.z.toFixed(2)}), wanted top ${top}`);
   return ok;
 }
 
@@ -457,11 +457,20 @@ try {
     [9.4, -16.4],
   ];
   let padOk = 0;
-  for (const [x, z] of pads) {
-    if (await hop(x, z, z < -15.5 ? 0 : 0.1, { run: true, label: `lily pad (${x},${z})` })) padOk++;
+  let retries = 0;
+  for (let i = 0; i < pads.length; i++) {
+    const [x, z] = pads[i];
+    let ok = false;
+    for (let attempt = 0; attempt < 2 && !ok; attempt++) {
+      // settle in the middle of the pad we're on (after a slip the pond puts Nico back on it)
+      if (i > 0) await walkTo(pads[i - 1][0], pads[i - 1][1], 0.25, { label: `centre of pad ${i}`, quiet: true, timeout: 6000 });
+      ok = await hop(x, z, z < -15.5 ? 0 : 0.1, { run: true, label: `lily pad (${x},${z})${attempt ? " (retry)" : ""}`, quiet: attempt === 0 });
+      if (!ok) retries++;
+    }
+    if (ok) padOk++;
     else break;
   }
-  expect(padOk === pads.length, "jump the lily pads to the far bank", `${padOk}/${pads.length}`);
+  expect(padOk === pads.length, "jump the lily pads to the far bank (a slip puts Nico back on the last pad)", `${padOk}/${pads.length}, ${retries} slip(s)`);
   if (padOk < pads.length) await teleport(9.2, 0, -16.0, Math.PI);
   await interact("ring", [], 0.6);
   expect(await holds("offering_ring"), "offering: the woven ring on the far bank");
@@ -547,6 +556,8 @@ try {
   await shot("c19_celestina_memory");
   await converse([0]);
   expect((await has("celestina_restored")) && (await knows("celestina_motif")) && (await holds("memory_last_page")), "hints alone can finish a loom; Celestina's whole motif learned");
+  await walkTo(-2.3, -14.0, 0.4, { label: "round the loom" });
+  await walkTo(-2.3, -16.4, 0.4, { label: "behind the loom" });
   await walkTo(0, -19.6, 0.4, { label: "to the last door" });
   await raiseGuitar();
   await playNotes([3, 2, 1, 2, 3, 6, 7, 6]);

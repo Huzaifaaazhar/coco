@@ -86,7 +86,7 @@ async function waitFor(fn, desc, timeout = 20000) {
 }
 
 /** Walk toward (x,z) holding W, steering by pointing the camera behind the player. */
-async function walkTo(x, z, stop = 0.9, { run = false, timeout = 25000, label, until } = {}) {
+async function walkTo(x, z, stop = 0.9, { run = false, timeout = 25000, label, until, quiet = false } = {}) {
   const t0 = Date.now();
   let last = await P();
   let lastMoveT = Date.now();
@@ -116,7 +116,7 @@ async function walkTo(x, z, stop = 0.9, { run = false, timeout = 25000, label, u
   }
   await wait(250);
   const p = await P();
-  if (!ok) fail(`walk ${label ?? `to (${x},${z})`}`, `stopped at (${p.x.toFixed(2)}, ${p.z.toFixed(2)})`);
+  if (!ok && !quiet) fail(`walk ${label ?? `to (${x},${z})`}`, `stopped at (${p.x.toFixed(2)}, ${p.z.toFixed(2)})`);
   return ok;
 }
 
