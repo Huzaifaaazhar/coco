@@ -35,7 +35,7 @@ const SCENES: Record<string, (ctx: GameContext) => GameScene> = {
   afterlife: buildAfterlife,
 };
 
-const TITLE_FOCUS = new THREE.Vector3(-3, 2.2, -36);
+const TITLE_FOCUS = new THREE.Vector3(-1.5, 2.6, -57);
 
 interface Timer {
   at: number;
@@ -293,9 +293,9 @@ export class Game {
     this.camera.snap(backdrop ? TITLE_FOCUS : p, y + Math.PI);
     this.camera.setFocus(null);
     if (backdrop) {
-      this.camera.yaw = 0.35;
+      this.camera.yaw = 0.25;
       this.camera.pitch = 0.1;
-      this.camera.zoom = 2.2;
+      this.camera.zoom = 1.7;
     } else this.camera.zoom = 1;
     this.renderer.setBloom(s.env.bloom, 0.85);
     this.renderer.renderer.toneMappingExposure = s.env.exposure;

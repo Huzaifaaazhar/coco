@@ -13,6 +13,15 @@ models.
 
 ![Character lineup rendered in Blender](docs/images/character_lineup.png)
 
+| | |
+| --- | --- |
+| ![Title](docs/images/title.jpg) | ![Casa Altamar](docs/images/home.jpg) |
+| ![Don Teo's lesson](docs/images/lesson.jpg) | ![Paloma's stall](docs/images/paloma.jpg) |
+| ![The Arco Viejo awakens](docs/images/arch.jpg) | ![The Marigold Bridge](docs/images/bridge.jpg) |
+| ![The Petal Landing](docs/images/landing.jpg) | ![The Bell Gate opens](docs/images/gate.jpg) |
+
+*Screenshots from the automated playthrough (software-rendered, low preset).*
+
 ## Running it
 
 ```bash
@@ -22,6 +31,13 @@ npm run build        # type-check and build the production bundle into dist/
 npm test             # unit tests for the game systems (vitest)
 npm run test:e2e     # automated browser playthrough of all of Part One (Playwright)
 ```
+
+`test:e2e` builds the game, serves the production bundle and plays all of
+Part One in headless Chromium. It moves with the keyboard, jumps across the
+rooftop route, plays every melody and checks save/continue. It also requires
+zero console errors. It loads Playwright from the environment (it is not a
+project dependency) and writes screenshots to `tests/e2e/output/`. The latest
+run: **30/30 checks passed**.
 
 You need a browser with WebGL 2. Add these to the URL if you need them:
 
