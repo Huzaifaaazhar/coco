@@ -819,6 +819,251 @@ def build_spirit_dancer():
 
 
 # ---------------------------------------------------------------------------
+# Part Two: the City of the Remembered
+# ---------------------------------------------------------------------------
+
+
+def build_lucho():
+    """Lucho — stout luthier spirit: leather apron, round spectacles, flat cap, pencil behind the ear."""
+    b = CharacterBuilder("Lucho")
+    p = Proportions(1.6, 0.37, leg=0.38, shoulder=0.215, hip=0.09, arm=0.39, neck=0.03, girth=1.3)
+    add_rig(b, p)
+    bone = b.mat("Bone", "#EFE1C8", 0.55)
+    socket = b.mat("Socket", "#21140E", 0.8)
+    glow = b.mat("Glow_Eyes", "#C6F05A", 0.3, emit="#9BE03A", strength=6.0)
+    paints = [b.mat("Paint_Brow", "#5A2E12", 0.6), b.mat("Paint_A", "#E4572E", 0.5), b.mat("Paint_B", "#3FB7B0", 0.5), b.mat("Paint_C", "#F2B134", 0.5)]
+    shirt = b.mat("Cloth_Shirt", "#E9D9B8", 0.85)
+    apron = b.mat("Leather", "#7A4A2C", 0.6)
+    strap = b.mat("LeatherDark", "#4A2C1C", 0.6)
+    capm = b.mat("Cloth_Cap", "#3A5A40", 0.85)
+    pants = b.mat("Cloth_Pants", "#3B3350", 0.9)
+    brass = b.mat("Brass", "#D9A84E", 0.3, metal=0.9)
+    pencil = b.mat("Pencil", "#F2B134", 0.6)
+    skull_head(b, p, bone, socket, glow, paints, motif="swirl")
+    hs, c = p.head, p.head_c
+    # round wire spectacles over the sockets
+    for s in (1, -1):
+        b.torus("head", brass, c + Vector((s * hs * 0.19, -hs * 0.47, 0)), hs * 0.13, hs * 0.012, rot=(90, 0, 0), seg=(20, 6))
+    b.limb("head", brass, c + Vector((-hs * 0.07, -hs * 0.48, 0.0)), c + Vector((hs * 0.07, -hs * 0.48, 0.0)), hs * 0.01)
+    # flat cap with a short brim
+    b.sphere("head", capm, c + Vector((0, hs * 0.02, hs * 0.34)), hs * 0.5, scale=(1.05, 1.08, 0.42), seg=(22, 10))
+    b.sphere("head", capm, c + Vector((0, -hs * 0.42, hs * 0.3)), hs * 0.3, scale=(1.1, 0.7, 0.12), seg=(16, 6))
+    # pencil behind the ear
+    b.limb("head", pencil, c + Vector((hs * 0.44, -hs * 0.05, hs * 0.18)), c + Vector((hs * 0.5, hs * 0.25, hs * 0.05)), hs * 0.025)
+    # wood-shaving curls on the shoulder
+    for k in range(3):
+        b.torus("chest", b.mat("Wood", "#D9A45F", 0.8), p.shoulder(1) + Vector((-0.02 * k, -0.02, 0.03)), 0.02, 0.006, rot=(0, 90, 30 * k), seg=(10, 4))
+    torso(b, p, shirt, shirt, rx=0.17, ry=0.13, waist=1.05)
+    # leather apron with pocket and brass rivets
+    b.box("chest", apron, (0, -0.13 * p.girth, p.chest_z + 0.08), (0.24, 0.02, 0.2))
+    b.box("hips", apron, (0, -0.15 * p.girth, p.hip_z - 0.08), (0.3, 0.02, 0.42))
+    b.box("hips", strap, (0, -0.165 * p.girth, p.hip_z - 0.04), (0.16, 0.012, 0.1))
+    for s in (1, -1):
+        b.sphere("hips", brass, (s * 0.07, -0.172 * p.girth, p.hip_z + 0.0), 0.012, seg=(8, 6))
+        b.limb("chest", strap, (s * 0.1, -0.1, p.chest_z + 0.17), (s * 0.06, 0.02, p.neck_base + 0.02), 0.012)
+    arms(b, p, shirt, None, None, kind="skeleton", bone_mat=bone, cuff_mat=strap, sleeve_r=0.05)
+    legs(b, p, pants, pants, strap, kind="skeleton", bone_mat=bone, r=0.065)
+    return b
+
+
+def build_rosalba():
+    """Rosalba — tall gardener spirit: wide garden hat ringed with blossoms, jade rebozo, pocketed apron."""
+    b = CharacterBuilder("Rosalba")
+    p = Proportions(1.78, 0.34, leg=0.46, shoulder=0.15, hip=0.075, arm=0.42, neck=0.06)
+    add_rig(b, p)
+    bone = b.mat("Bone", "#F2ECDF", 0.55)
+    socket = b.mat("Socket", "#102226", 0.8)
+    glow = b.mat("Glow_Eyes", "#9DF5D2", 0.3, emit="#5FE8B8", strength=6.0)
+    paints = [b.mat("Paint_Brow", "#245E4A", 0.6), b.mat("Paint_A", "#7EC8E3", 0.5), b.mat("Paint_B", "#F7F3E3", 0.5), b.mat("Paint_C", "#A070FF", 0.5)]
+    dress = b.mat("Cloth_Dress", "#3E6F64", 0.85)
+    rebozo = b.mat("Cloth_Rebozo", "#8FD3B6", 0.85)
+    apron = b.mat("Cloth_Apron", "#EDE3CC", 0.85)
+    straw = b.mat("Straw", "#D8BE7A", 0.9)
+    flowers = [b.mat("Flower_A", "#F7F3E3", 0.6, emit="#BFFFF0", strength=0.4), b.mat("Flower_B", "#7EC8E3", 0.6), b.mat("Flower_C", "#C59BFF", 0.6)]
+    leaf = b.mat("Leaf", "#3E8E4E", 0.7)
+    skull_head(b, p, bone, socket, glow, paints, motif="petals")
+    hs, c = p.head, p.head_c
+    b.cyl("head", straw, c + Vector((0, 0.02, hs * 0.36)), hs * 1.05, hs * 1.0, hs * 0.035, seg=32)
+    b.sphere("head", straw, c + Vector((0, 0.02, hs * 0.42)), hs * 0.46, scale=(1, 1, 0.5), seg=(20, 10))
+    for k in range(16):
+        a = 2 * math.pi * k / 16
+        b.sphere("head", flowers[k % 3], c + Vector((hs * 0.5 * math.cos(a), 0.02 + hs * 0.5 * math.sin(a), hs * 0.42)), hs * 0.07, scale=(1, 1, 0.7), seg=(10, 6))
+        if k % 2 == 0:
+            b.sphere("head", leaf, c + Vector((hs * 0.56 * math.cos(a + 0.2), 0.02 + hs * 0.56 * math.sin(a + 0.2), hs * 0.39)), hs * 0.05, scale=(1.6, 0.6, 0.3), rot=(0, 0, math.degrees(a)), seg=(8, 6))
+    torso(b, p, dress, dress, rx=0.13, ry=0.1, waist=0.8)
+    # rebozo wrapped over the shoulders, falling in two long ends
+    b.cyl("chest", rebozo, (0, 0, p.neck_base - 0.06), 0.2, 0.1, 0.16, scale=(1, 0.78, 1), seg=22)
+    for s in (1, -1):
+        b.box("chest", rebozo, (s * 0.08, -0.1, p.chest_z - 0.02), (0.07, 0.02, 0.34))
+        for k in range(4):
+            b.limb("chest", rebozo, (s * 0.06 + k * 0.012 * s, -0.11, p.chest_z - 0.2), (s * 0.06 + k * 0.012 * s, -0.11, p.chest_z - 0.27), 0.005)
+    skirt(b, p, dress, 0.15, 0.3, 0.06, stripes=[(rebozo, 0.07), (apron, 0.12)], ry=0.85)
+    b.box("hips", apron, (0, -0.16, p.hip_z - 0.18), (0.26, 0.02, 0.42))
+    for s in (1, -1):
+        b.box("hips", leaf, (s * 0.07, -0.172, p.hip_z - 0.24), (0.09, 0.012, 0.08))
+    arms(b, p, None, rebozo, None, kind="skeleton", bone_mat=bone, sleeve_r=0.04)
+    legs(b, p, None, None, None, kind="skeleton", bone_mat=bone)
+    return b
+
+
+def build_ruperto():
+    """Maestro Ruperto — portly conductor in a magenta tailcoat with a towering pompadour and big bow tie."""
+    b = CharacterBuilder("Ruperto")
+    p = Proportions(1.7, 0.38, leg=0.4, shoulder=0.22, hip=0.09, arm=0.4, neck=0.03, girth=1.4)
+    add_rig(b, p)
+    bone = b.mat("Bone", "#F4E8D2", 0.55)
+    socket = b.mat("Socket", "#2A0E22", 0.8)
+    glow = b.mat("Glow_Eyes", "#FFD36B", 0.3, emit="#FFB13B", strength=6.0)
+    paints = [b.mat("Paint_Brow", "#1A1A2E", 0.6), b.mat("Paint_A", "#F06292", 0.5), b.mat("Paint_B", "#F2B134", 0.5), b.mat("Paint_C", "#2FA4D7", 0.5)]
+    coat = b.mat("Cloth_Coat", "#B0246A", 0.6)
+    vest = b.mat("Cloth_Vest", "#F2B134", 0.5, metal=0.3)
+    shirt = b.mat("Cloth_Shirt", "#F7F1E3", 0.8)
+    tie = b.mat("Cloth_Tie", "#1A1A2E", 0.6)
+    hair = b.mat("Hair", "#151022", 0.45)
+    gold = b.mat("Gold", "#E3B04B", 0.35, metal=0.85)
+    pants = b.mat("Cloth_Pants", "#1A1A2E", 0.85)
+    skull_head(b, p, bone, socket, glow, paints, motif="hearts")
+    hs, c = p.head, p.head_c
+    # towering swept pompadour
+    for k in range(5):
+        b.sphere("head", hair, c + Vector((0, -hs * (0.2 - k * 0.1), hs * (0.42 + 0.06 * math.sin(k)))), hs * (0.34 - k * 0.03), scale=(1.1, 0.9, 0.8), seg=(16, 10))
+    b.sphere("head", hair, c + Vector((0, -hs * 0.34, hs * 0.55)), hs * 0.22, scale=(1, 1.3, 0.8), rot=(-30, 0, 0), seg=(14, 8))
+    # painted handlebar moustache
+    for s in (1, -1):
+        b.sphere("head", tie, c + Vector((s * hs * 0.15, -hs * 0.46, -hs * 0.2)), hs * 0.09, scale=(1.8, 0.4, 0.45), rot=(0, s * -25, 0), seg=(10, 6))
+        b.sphere("head", tie, c + Vector((s * hs * 0.3, -hs * 0.42, -hs * 0.13)), hs * 0.04, seg=(8, 6))
+    torso(b, p, vest, coat, rx=0.17, ry=0.14, waist=1.1)
+    b.cyl("chest", coat, (0, 0.02, (p.chest_z + p.neck_base) / 2), 0.2 * p.girth ** 0.5, 0.22 * p.girth ** 0.5, p.neck_base - p.chest_z, scale=(1, 0.75, 1), seg=20)
+    b.box("chest", shirt, (0, -0.17, p.chest_z + 0.08), (0.12, 0.02, 0.18))
+    b.box("spine", vest, (0, -0.16, (p.hip_z + p.chest_z) / 2), (0.2, 0.02, 0.18))
+    for i in range(3):
+        b.sphere("spine", gold, (0, -0.175, p.hip_z + 0.05 + i * 0.05), 0.013, seg=(8, 6))
+    # bow tie
+    for s in (1, -1):
+        b.sphere("chest", tie, (s * 0.05, -0.17, p.neck_base - 0.02), 0.045, scale=(1.3, 0.4, 0.8), seg=(12, 8))
+    b.sphere("chest", tie, (0, -0.18, p.neck_base - 0.02), 0.02, seg=(8, 6))
+    # coat tails
+    for s in (1, -1):
+        b.box("hips", coat, (s * 0.09, 0.1, p.hip_z - 0.2), (0.12, 0.03, 0.46))
+    for s in (1, -1):  # epaulettes with fringe
+        b.sphere("chest", gold, p.shoulder(s) + Vector((0, 0, 0.02)), 0.055, scale=(1.3, 1, 0.45), seg=(12, 6))
+    arms(b, p, coat, coat, None, kind="skeleton", bone_mat=bone, cuff_mat=gold, sleeve_r=0.055)
+    legs(b, p, pants, pants, tie, kind="skeleton", bone_mat=bone, r=0.06)
+    return b
+
+
+def build_chela():
+    """Chela — young trumpeter spirit: bandana over a short bob, sequinned teal vest, wide trousers."""
+    b = CharacterBuilder("Chela")
+    p = Proportions(1.62, 0.35, leg=0.45, shoulder=0.15, hip=0.075, arm=0.41, neck=0.05)
+    add_rig(b, p)
+    bone = b.mat("Bone", "#F7EEDF", 0.55)
+    socket = b.mat("Socket", "#141030", 0.8)
+    glow = b.mat("Glow_Eyes", "#FF8AD8", 0.3, emit="#FF4FC0", strength=6.0)
+    paints = [b.mat("Paint_Brow", "#1F1A3A", 0.6), b.mat("Paint_A", "#3FB7B0", 0.5), b.mat("Paint_B", "#F2B134", 0.5), b.mat("Paint_C", "#E4572E", 0.5)]
+    hair = b.mat("Hair", "#20142E", 0.5)
+    band = b.mat("Cloth_Bandana", "#E4572E", 0.8)
+    vest = b.mat("Cloth_Vest", "#1F9A92", 0.35, metal=0.4)
+    shirt = b.mat("Cloth_Shirt", "#F4E7CE", 0.85)
+    pants = b.mat("Cloth_Pants", "#3A2A6A", 0.85)
+    sequin = b.mat("Sequin", "#FFE3A3", 0.2, metal=0.9)
+    skull_head(b, p, bone, socket, glow, paints, motif="petals")
+    hs, c = p.head, p.head_c
+    # short bob
+    b.sphere("head", hair, c + Vector((0, hs * 0.05, hs * 0.08)), hs * 0.54, scale=(1.02, 1.0, 0.92), seg=(20, 12))
+    b.box("head", hair, c + Vector((0, -hs * 0.3, hs * 0.27)), (hs * 0.8, hs * 0.2, hs * 0.16))
+    # bandana with knot
+    b.torus("head", band, c + Vector((0, 0.0, hs * 0.18)), hs * 0.52, hs * 0.05, scale=(1, 0.98, 1), rot=(8, 0, 0), seg=(24, 6))
+    b.sphere("head", band, c + Vector((hs * 0.1, hs * 0.5, hs * 0.18)), hs * 0.08, seg=(10, 6))
+    for s in (1, -1):
+        b.box("head", band, c + Vector((hs * 0.1 + s * hs * 0.06, hs * 0.58, hs * 0.05)), (hs * 0.06, hs * 0.02, hs * 0.22))
+        b.torus("head", sequin, c + Vector((s * hs * 0.49, -hs * 0.02, -hs * 0.18)), hs * 0.05, hs * 0.012, rot=(0, 90, 0), seg=(12, 4))  # hoop earrings
+    torso(b, p, shirt, shirt, rx=0.12, ry=0.09, waist=0.8)
+    b.cyl("chest", vest, (0, 0, (p.chest_z + p.neck_base) / 2 - 0.01), 0.125, 0.13, p.neck_base - p.chest_z, scale=(1, 0.8, 1), seg=20)
+    for i in range(14):
+        a = 2 * math.pi * i / 14
+        b.sphere("chest", sequin, (0.13 * math.cos(a), 0.104 * math.sin(a), p.chest_z + 0.02 + (i % 3) * 0.06), 0.008, seg=(6, 4))
+    b.cyl("hips", pants, (0, 0, p.hip_z - 0.02), 0.13, 0.12, 0.1, scale=(1, 0.8, 1), seg=18)
+    arms(b, p, shirt, None, None, kind="skeleton", bone_mat=bone, cuff_mat=vest, sleeve_r=0.045)
+    legs(b, p, pants, pants, band, kind="skeleton", bone_mat=bone, r=0.07)
+    return b
+
+
+def build_severo():
+    """Severo, Keeper of the Archive — very tall, narrow archivist in an ink-blue robe, spectacles on a chain."""
+    b = CharacterBuilder("Severo")
+    p = Proportions(2.08, 0.35, leg=0.48, shoulder=0.15, hip=0.06, arm=0.45, neck=0.07)
+    add_rig(b, p)
+    bone = b.mat("Bone", "#E9E2D6", 0.6)
+    socket = b.mat("Socket", "#0E1426", 0.8)
+    glow = b.mat("Glow_Eyes", "#A8C8FF", 0.3, emit="#7EA6FF", strength=6.0)
+    paints = [b.mat("Paint_Brow", "#2A2A3A", 0.6), b.mat("Paint_A", "#5F6FA8", 0.5), b.mat("Paint_B", "#C8B88A", 0.5)]
+    robe = b.mat("Cloth_Robe", "#1E2A4A", 0.85)
+    trim = b.mat("Cloth_Trim", "#C8B88A", 0.6)
+    brass = b.mat("Brass", "#B89A5A", 0.35, metal=0.85)
+    capm = b.mat("Cloth_Cap", "#141C34", 0.8)
+    skull_head(b, p, bone, socket, glow, paints, motif="swirl")
+    hs, c = p.head, p.head_c
+    # half-moon spectacles on a chain
+    for s in (1, -1):
+        b.torus("head", brass, c + Vector((s * hs * 0.18, -hs * 0.47, -hs * 0.05)), hs * 0.1, hs * 0.01, rot=(90, 0, 0), seg=(18, 5))
+        b.limb("head", brass, c + Vector((s * hs * 0.28, -hs * 0.45, -hs * 0.05)), c + Vector((s * hs * 0.4, -hs * 0.2, -hs * 0.7)), hs * 0.006)
+    # soft tall cap with a tassel
+    b.cyl("head", capm, c + Vector((0, 0.01, hs * 0.55)), hs * 0.42, hs * 0.5, hs * 0.4, seg=24)
+    b.cyl("head", trim, c + Vector((0, 0.01, hs * 0.36)), hs * 0.51, hs * 0.51, hs * 0.05, seg=24)
+    b.limb("head", trim, c + Vector((hs * 0.3, 0, hs * 0.74)), c + Vector((hs * 0.48, -hs * 0.05, hs * 0.4)), hs * 0.015)
+    b.sphere("head", trim, c + Vector((hs * 0.48, -hs * 0.05, hs * 0.38)), hs * 0.04, seg=(8, 6))
+    torso(b, p, robe, robe, rx=0.12, ry=0.09, waist=0.9)
+    b.cyl("hips", robe, (0, 0.0, (p.hip_z + 0.05) / 2 + 0.02), 0.26, 0.14, p.hip_z + 0.04, scale=(1, 0.78, 1), seg=26)
+    b.torus("hips", trim, (0, 0, 0.06), 0.255, 0.012, scale=(1, 0.78, 1), seg=(28, 5))
+    b.box("chest", trim, (0, -0.095, p.chest_z + 0.02), (0.05, 0.015, p.neck_base - p.chest_z + 0.1))
+    b.box("spine", trim, (0, -0.1, (p.hip_z + p.chest_z) / 2), (0.05, 0.015, p.chest_z - p.hip_z))
+    # ring of archive keys at the belt
+    b.torus("hips", brass, (0.13, -0.08, p.hip_z - 0.05), 0.05, 0.007, rot=(0, 90, 0), seg=(14, 4))
+    for k in range(5):
+        b.box("hips", brass, (0.14, -0.08 + (k - 2) * 0.018, p.hip_z - 0.12 - (k % 2) * 0.02), (0.008, 0.008, 0.07))
+    arms(b, p, robe, robe, None, kind="skeleton", bone_mat=bone, cuff_mat=trim, sleeve_r=0.06)
+    legs(b, p, None, None, None, kind="skeleton", bone_mat=bone)
+    return b
+
+
+def build_pita():
+    """Pita — child courier spirit: oversized cap, satchel across the chest, long striped scarf."""
+    b = CharacterBuilder("Pita")
+    p = Proportions(1.12, 0.36, leg=0.36, shoulder=0.12, hip=0.07, arm=0.38, neck=0.03, foot=0.18)
+    add_rig(b, p)
+    bone = b.mat("Bone", "#FAF2E2", 0.55)
+    socket = b.mat("Socket", "#1A1030", 0.8)
+    glow = b.mat("Glow_Eyes", "#FFE066", 0.3, emit="#FFC53B", strength=6.0)
+    paints = [b.mat("Paint_Brow", "#3A1E10", 0.6), b.mat("Paint_A", "#8BC34A", 0.5), b.mat("Paint_B", "#2FA4D7", 0.5), b.mat("Paint_C", "#F06292", 0.5)]
+    capm = b.mat("Cloth_Cap", "#2A5FA8", 0.8)
+    scarfA = b.mat("Cloth_ScarfA", "#F2B134", 0.85)
+    scarfB = b.mat("Cloth_ScarfB", "#D9467A", 0.85)
+    shirt = b.mat("Cloth_Shirt", "#8BC34A", 0.85)
+    shorts = b.mat("Cloth_Shorts", "#4A3426", 0.9)
+    satchel = b.mat("Leather", "#9A6A3C", 0.6)
+    skull_head(b, p, bone, socket, glow, paints, motif="petals")
+    hs, c = p.head, p.head_c
+    b.sphere("head", capm, c + Vector((0, hs * 0.03, hs * 0.3)), hs * 0.52, scale=(1.05, 1.05, 0.55), seg=(20, 10))
+    b.sphere("head", capm, c + Vector((0, -hs * 0.45, hs * 0.24)), hs * 0.28, scale=(1.0, 0.8, 0.12), seg=(14, 6))
+    b.sphere("head", scarfA, c + Vector((0, 0, hs * 0.58)), hs * 0.06, seg=(8, 6))
+    torso(b, p, shirt, shirt, rx=0.11, ry=0.085, waist=0.95)
+    # scarf: two rings plus a trailing end
+    for i, m in enumerate((scarfA, scarfB, scarfA)):
+        b.torus("chest", m, (0, 0, p.neck_base + 0.01 - i * 0.025), 0.075, 0.018, scale=(1, 0.85, 1), seg=(18, 6))
+    for k in range(4):
+        b.box("chest", scarfB if k % 2 else scarfA, (0.05, 0.1 + k * 0.03, p.neck_base - 0.05 - k * 0.05), (0.05, 0.02, 0.05))
+    # satchel with a strap across the chest
+    b.limb("chest", satchel, (0.11, -0.08, p.neck_base - 0.01), (-0.1, -0.08, p.chest_z - 0.04), 0.012)
+    b.box("spine", satchel, (-0.13, -0.03, p.hip_z + 0.03), (0.06, 0.13, 0.1))
+    b.box("spine", scarfA, (-0.165, -0.03, p.hip_z + 0.06), (0.005, 0.07, 0.02))
+    b.cyl("hips", shorts, (0, 0, p.hip_z - 0.04), 0.11, 0.1, 0.12, scale=(1, 0.85, 1), seg=16)
+    arms(b, p, shirt, None, None, kind="skeleton", bone_mat=bone, sleeve_r=0.045)
+    legs(b, p, shorts, None, satchel, kind="skeleton", bone_mat=bone, r=0.06)
+    return b
+
+
+# ---------------------------------------------------------------------------
 # Animation
 # ---------------------------------------------------------------------------
 
@@ -1160,14 +1405,24 @@ CHARACTERS = [
     ("marisol", build_marisol, "bouncy"),
     ("spirit_stout", build_spirit_stout, "normal"),
     ("spirit_dancer", build_spirit_dancer, "bouncy"),
+    ("lucho", build_lucho, "normal"),
+    ("rosalba", build_rosalba, "elder"),
+    ("ruperto", build_ruperto, "normal"),
+    ("chela", build_chela, "bouncy"),
+    ("severo", build_severo, "lanky"),
+    ("pita", build_pita, "bouncy"),
 ]
 
+PART_ONE = {"nico", "abuela_ines", "don_teo", "paloma", "warden_ofelio", "marisol", "spirit_stout", "spirit_dancer"}
 
-def render_lineup(path):
-    """Cycles CPU lineup of every character — the visual check for the asset pass."""
+
+def render_lineup(path, subset=None):
+    """Cycles CPU lineup of the characters — the visual check for the asset pass."""
     scene = bpy.context.scene
     x = 0.0
     for name, fn, style in CHARACTERS:
+        if subset is not None and name not in subset:
+            continue
         b = fn()
         rig, body = b.build()
         rig.location.x = x
@@ -1231,7 +1486,12 @@ def main():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         out = os.path.join(ROOT, "docs", "images", "character_lineup.png")
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        render_lineup(out)
+        render_lineup(out, PART_ONE)
+        print("[characters] rendered", os.path.relpath(out, ROOT))
+    if "--render2" in argv:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        out = os.path.join(ROOT, "docs", "images", "character_lineup_city.png")
+        render_lineup(out, {n for n, _, _ in CHARACTERS if n not in PART_ONE})
         print("[characters] rendered", os.path.relpath(out, ROOT))
 
 
