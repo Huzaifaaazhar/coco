@@ -1,38 +1,54 @@
 import * as THREE from "three";
 import { Player } from "./actors/player";
+import { addGuitarStrings } from "./actors/props";
 import type { Npc } from "./actors/npc";
 import { Palette } from "./config/palette";
 import { Input, keyLabel, type Action } from "./core/input";
 import { DIALOGUES } from "./data/dialogues";
-import { ITEMS } from "./data/items";
+import { ITEMS, PEOPLE } from "./data/items";
 import { MELODIES } from "./data/melodies";
 import { QUESTS } from "./data/quests";
+import { ARRANGEMENTS, CHARTS, type ArrangementDef, type ChartDef } from "./data/puzzles";
+import { PLACES, routeVia } from "./data/world";
 import { Assets, CHARACTER_IDS } from "./engine/assets";
-import { AudioEngine } from "./engine/audio";
+import { AudioEngine, type Timbre } from "./engine/audio";
 import { CAMERA_PROFILES, CameraRig } from "./engine/cameraRig";
 import { Renderer } from "./engine/renderer";
 import { glowTexture, petalTexture } from "./engine/textures";
 import { buildAfterlife } from "./scenes/afterlife";
+import { buildArchive } from "./scenes/archive";
+import { buildBridges } from "./scenes/bridges";
+import { buildGarden } from "./scenes/garden";
+import { buildMarket } from "./scenes/market";
+import { buildPlaza } from "./scenes/plaza";
 import { buildHome } from "./scenes/home";
 import { buildStreet } from "./scenes/street";
 import type { GameContext, GameScene, Interactable, MusicTarget } from "./scenes/types";
+import { Arrangement } from "./systems/arrangement";
 import { check } from "./systems/conditions";
 import { DialogueRunner, type DialogueView } from "./systems/dialogue";
 import { MelodyLesson, NoteBuffer, type Note } from "./systems/melody";
 import { currentQuest } from "./systems/quests";
+import { RhythmChallenge } from "./systems/rhythm";
 import { SaveSystem, browserStore, type Quality, type Settings } from "./systems/save";
 import { GameState, emptyState } from "./systems/state";
 import { DialogueBox } from "./ui/dialogueBox";
 import { Hud, NOTE_COLOURS } from "./ui/hud";
 import { Journal } from "./ui/journal";
 import { Menus } from "./ui/menus";
+import { ArrangementView, RhythmView } from "./ui/puzzles";
 
-type Mode = "loading" | "title" | "playing" | "paused" | "dialogue" | "journal" | "cutscene" | "lesson" | "transition";
+type Mode = "loading" | "title" | "playing" | "paused" | "dialogue" | "journal" | "cutscene" | "lesson" | "transition" | "rhythm" | "arrange";
 
 const SCENES: Record<string, (ctx: GameContext) => GameScene> = {
   home: buildHome,
   street: buildStreet,
   afterlife: buildAfterlife,
+  market: buildMarket,
+  plaza: buildPlaza,
+  garden: buildGarden,
+  bridges: buildBridges,
+  archive: buildArchive,
 };
 
 const TITLE_FOCUS = new THREE.Vector3(-1.5, 2.6, -57);
@@ -98,6 +114,21 @@ export class Game {
   private lockedAt = 0;
   private wasLocked = false;
   private questText = "";
+  private lessonAfter = "teo";
+  private rhythmView: RhythmView;
+  private arrangeView: ArrangementView;
+  private rhythm: RhythmChallenge | null = null;
+  private rhythmDef: ChartDef | null = null;
+  private rhythmPhase: "ready" | "playing" | "result" = "ready";
+  private rhythmTempo = 1;
+  private rhythmBeat = -1;
+  private arrangement: Arrangement | null = null;
+  private arrangeDef: ArrangementDef | null = null;
+  private hintKey = "";
+  private hintLevel = 0;
+  private waypointT = 0;
+  private lastPad = false;
+  private progressDone = 0;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -112,6 +143,12 @@ export class Game {
     this.hud = new Hud(ui);
     this.dialogue = new DialogueBox(ui);
     this.journal = new Journal(ui, this.state);
+    this.rhythmView = new RhythmView(ui);
+    this.arrangeView = new ArrangementView(ui);
+    this.arrangeView.onCheck = () => this.checkArrangement();
+    this.arrangeView.onHint = () => this.arrangementHint();
+    this.arrangeView.onLeave = () => this.closeArrangement(false);
+    this.arrangeView.onChange = () => this.audio.sfxPlay("card");
     this.menus = new Menus(ui, this.settings, this.input, {
       newGame: () => this.newGame(),
       continueGame: () => this.continueGame(),
@@ -166,6 +203,18 @@ export class Game {
         this.audio.sfxPlay("success");
       }
     });
+    this.state.events.on("trust", (e) => {
+      const name = PEOPLE[e.who]?.name ?? e.who;
+      const up = e.delta > 0;
+      this.hud.toast(up ? "♥" : "♡", `Trust ${up ? "↑" : "↓"} · ${name}`, e.why, up ? "trust-up" : "trust-down");
+      this.audio.sfxPlay(up ? "trust" : "offkey");
+    });
+    this.state.events.on("flag", ({ flag, value }) => {
+      if (flag === "seven_strings" && value) {
+        this.applyStrings();
+        this.hud.toast("♫", "Guitarrita restrung", "Seven strings: notes 6 and 7");
+      }
+    });
     this.markerGroup.name = "markers";
     this.fxGroup.name = "fx";
   }
@@ -200,6 +249,7 @@ export class Game {
       celebrate: () => this.celebrate(),
       chapterCard: (n, name, line) => this.hud.chapterCard(n, name, line, 4.5),
       key: (a) => this.key(a),
+      event: (e) => this.fireEvent(e),
       cinematic: (focus, s, done) => this.cinematic(focus, s, done),
     };
   }
@@ -245,6 +295,8 @@ export class Game {
     this.menus.closeOverlay();
     this.closeDialogue(false);
     this.endLesson();
+    this.closeRhythm(false);
+    this.closeArrangement(false);
     this.player.setMode("free");
     this.showTitle();
   }
@@ -288,6 +340,8 @@ export class Game {
     const y = yaw ?? spawn.yaw;
     this.player.teleport(p, y);
     this.player.setGuitarVisible(this.state.hasItem("guitarrita"));
+    this.applyStrings();
+    this.hintKey = "";
     this.player.root.visible = !backdrop;
     this.camera.setProfile(CAMERA_PROFILES[s.env.camera]);
     this.camera.snap(backdrop ? TITLE_FOCUS : p, y + Math.PI);
@@ -335,6 +389,11 @@ export class Game {
     const inGame = this.isInGame();
     const frozen = this.mode === "paused" || this.mode === "journal";
 
+    this.input.pollGamepad();
+    if (this.input.padActive !== this.lastPad) {
+      this.lastPad = this.input.padActive;
+      this.refreshHud();
+    }
     this.handleGlobalKeys();
 
     if (!frozen) {
@@ -352,6 +411,8 @@ export class Game {
       if (this.input.held("camRight")) dx += 1.9 * dt;
       if (this.input.held("camUp")) dy -= 1.1 * dt;
       if (this.input.held("camDown")) dy += 1.1 * dt;
+      dx += this.input.padLook.x * 2.4 * dt * sens;
+      dy += this.input.padLook.y * 1.5 * dt * sens * (this.settings.invertY ? -1 : 1);
       if (this.mode === "title") dx = dt * 0.05;
       this.camera.orbit(dx, dy, this.time);
       if (this.input.wheel) this.camera.zoom = THREE.MathUtils.clamp(this.camera.zoom + this.input.wheel * 0.08, 0.6, 1.5);
@@ -366,6 +427,7 @@ export class Game {
       this.updateFx(dt);
       if (this.mode === "dialogue") this.dialogue.update(dt);
       if (this.lesson) this.lesson.update(dt);
+      if (this.mode === "rhythm") this.updateRhythm(dt);
 
       const target = this.mode === "title" ? TITLE_FOCUS : this.player.position;
       this.camera.update(dt, target, this.player.yaw, this.player.isMoving, this.time, s.world, this.settings.reduceMotion);
@@ -378,6 +440,11 @@ export class Game {
       } else if (this.mode !== "lesson") {
         this.hud.showPrompt(null);
       }
+      this.waypointT -= dt;
+      if (this.waypointT <= 0) {
+        this.waypointT = 0.15;
+        this.updateWaypoint();
+      }
       // autosave
       this.saveTimer += dt;
       if (inGame && this.dirty && this.saveTimer > 2 && (playing || this.mode === "lesson")) this.saveNow();
@@ -387,39 +454,114 @@ export class Game {
     this.input.endFrame();
   }
 
+  private maxNote(): number {
+    return this.state.has("seven_strings") ? 7 : 5;
+  }
+
+  /** Note actions pressed this frame (keyboard, or pad when `pad` is true). */
+  private notesPressed(pad = true): Note[] {
+    const out: Note[] = [];
+    for (let n = 1; n <= 7; n++) {
+      const a = `note${n}` as Action;
+      if (pad ? this.input.pressed(a) : this.input.keyPressed(a)) out.push(n as Note);
+    }
+    return out;
+  }
+
   private handleGlobalKeys(): void {
     const i = this.input;
     switch (this.mode) {
+      case "title":
+        this.padNav(this.menus.title, null);
+        break;
       case "playing":
         if (i.pressed("pause")) this.pause();
         else if (i.pressed("journal")) this.openJournal();
         else if (i.pressed("instrument")) this.toggleInstrument();
         else if (this.player.mode === "music") {
-          for (let n = 1; n <= 5; n++) if (i.pressed(`note${n}` as Action)) this.playNote(n as Note);
-        } else if (i.pressed("interact") && this.focused) {
+          for (const n of this.notesPressed()) this.playNote(n);
+          if (i.keyPressed("hint")) this.showHint();
+        } else if (i.pressed("hint")) this.showHint();
+        else if (i.pressed("interact") && this.focused) {
           const f = this.focused;
           this.hud.showPrompt(null);
           f.action();
         }
         break;
       case "lesson":
-        for (let n = 1; n <= 5; n++) if (i.pressed(`note${n}` as Action)) this.playNote(n as Note);
+        for (const n of this.notesPressed()) this.playNote(n);
         if (i.pressed("interact") && this.lesson && (this.lesson.phase === "listen" || this.lesson.phase === "retry")) this.lesson.replay();
+        if (i.keyPressed("hint")) this.lessonHint();
         if (i.pressed("pause")) this.endLesson(true);
         break;
-      case "dialogue":
-        if (i.pressed("interact") || i.pressed("jump")) this.advanceDialogue();
-        for (let n = 1; n <= 5; n++) if (i.pressed(`note${n}` as Action)) this.choose(n - 1);
-        if (i.pressed("pause")) this.advanceDialogue();
+      case "rhythm":
+        this.rhythmKeys();
         break;
+      case "arrange":
+        this.arrangeKeys();
+        break;
+      case "dialogue": {
+        const choosing = this.runner?.view().kind === "choices";
+        if (choosing) {
+          for (const n of this.notesPressed(false)) this.choose(n - 1);
+          this.padNav(this.dialogue.el, null);
+        } else if (i.pressed("interact") || i.pressed("jump")) this.advanceDialogue();
+        if (i.pressed("pause") && !choosing) this.advanceDialogue();
+        break;
+      }
       case "journal":
-        if (i.pressed("journal") || i.pressed("pause")) this.closeJournal();
+        if (i.pressed("journal") || i.keyPressed("pause")) this.closeJournal();
+        else this.padNav(this.journal.el, () => this.closeJournal(), true);
         break;
       case "paused":
-        if (i.pressed("pause")) {
+        if (i.keyPressed("pause") || i.padTapped("Pad9")) {
           if (!this.menus.goBack()) this.resume();
-        }
+        } else
+          this.padNav(this.menus.overlay, () => {
+            if (!this.menus.goBack()) this.resume();
+          });
         break;
+    }
+  }
+
+  /**
+   * Gamepad navigation for any panel of buttons: D-pad / left stick moves
+   * focus, A presses, B goes back. Tabs (role=tab) move with left/right.
+   */
+  private padNav(root: HTMLElement, back: (() => void) | null, tabs = false): void {
+    const i = this.input;
+    const up = i.padTapped("Pad12") || i.padTapped("PadLY-");
+    const down = i.padTapped("Pad13") || i.padTapped("PadLY+");
+    const left = i.padTapped("Pad14") || i.padTapped("PadLX-");
+    const right = i.padTapped("Pad15") || i.padTapped("PadLX+");
+    if (i.padTapped("Pad1") && back) {
+      back();
+      return;
+    }
+    const visible = (e: Element) => (e as HTMLElement).offsetParent !== null && !(e as HTMLButtonElement).disabled;
+    const active = document.activeElement as HTMLElement | null;
+    if (tabs && (left || right)) {
+      const ts = [...root.querySelectorAll("[role=tab]")].filter(visible) as HTMLElement[];
+      const cur = ts.findIndex((t) => t.getAttribute("aria-selected") === "true");
+      const next = ts[(cur + (right ? 1 : -1) + ts.length) % ts.length];
+      next?.click();
+      (root.querySelector("[role=tab][aria-selected=true]") as HTMLElement | null)?.focus();
+      return;
+    }
+    const els = [...root.querySelectorAll("button, input, select")].filter(visible) as HTMLElement[];
+    if (!els.length) return;
+    const idx = active ? els.indexOf(active) : -1;
+    if (up || down || (!tabs && (left || right) && !(active instanceof HTMLInputElement))) {
+      const d = up || left ? -1 : 1;
+      els[idx < 0 ? 0 : (idx + d + els.length) % els.length].focus();
+    } else if ((left || right) && active instanceof HTMLInputElement && active.type === "range") {
+      active.value = String(Number(active.value) + (right ? 1 : -1) * Number(active.step || 1));
+      active.dispatchEvent(new Event("input", { bubbles: true }));
+      active.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    if (i.padTapped("Pad0")) {
+      if (idx < 0) els[0].focus();
+      else active?.click();
     }
   }
 
@@ -513,6 +655,9 @@ export class Game {
       return;
     }
     if (v.kind === "line") {
+      const memory = v.line.speaker === "Memory";
+      document.body.classList.toggle("memory-vision", memory);
+      this.dialogue.el.classList.toggle("memory", memory);
       this.dialogue.showLine(v.line, this.key("interact"));
       const npc = this.talkingTo;
       if (npc && v.line.speaker && v.line.speaker === npc.name) npc.emote(v.line.anim);
@@ -541,6 +686,8 @@ export class Game {
 
   private closeDialogue(runEvents: boolean): void {
     this.dialogue.close();
+    document.body.classList.remove("memory-vision");
+    this.dialogue.el.classList.remove("memory");
     this.talkingTo?.stopTalking();
     this.talkingTo = null;
     this.runner = null;
@@ -567,10 +714,18 @@ export class Game {
         this.hud.hint(`Raise your guitarrita here (<kbd>${this.key("instrument")}</kbd>) and play the tune. Your journal (<kbd>${this.key("journal")}</kbd>) lists the songs you know.`, 7);
         break;
       case "teo:lesson":
-        this.startLesson("calling_tune", this.current?.npcs.find((n) => n.id === "teo") ?? null);
+        this.startLesson("calling_tune", this.current?.npcs.find((n) => n.id === "teo") ?? null, "teo");
         break;
-      default:
-        console.warn(`Unhandled dialogue event ${e}`);
+      default: {
+        const [kind, ...rest] = e.split(":");
+        if (kind === "lesson") {
+          const [melody, npcId, after, timbre] = rest;
+          this.startLesson(melody, this.current?.npcs.find((n) => n.id === npcId) ?? null, after, (timbre as Timbre) || "accordion");
+        } else if (kind === "rhythm") this.startRhythm(rest[0]);
+        else if (kind === "arrange") this.startArrangement(rest[0]);
+        else if (kind === "say") this.hud.hint(rest.join(":"), 6);
+        else console.warn(`Unhandled dialogue event ${e}`);
+      }
     }
   }
 
@@ -591,9 +746,20 @@ export class Game {
   private lowerInstrument(): void {
     if (this.player.mode === "music") this.player.setMode("free");
     this.hud.showNotebar(false);
+    this.hud.setProgress(null);
+  }
+
+  private applyStrings(): void {
+    const n = this.maxNote();
+    this.hud.setStrings(n);
+    if (n === 7 && this.player) addGuitarStrings(this.player.guitar);
   }
 
   private playNote(n: Note): void {
+    if (n > this.maxNote()) {
+      this.hud.hint("Your guitarrita only has five strings. Someone in the City could add more.", 3);
+      return;
+    }
     this.audio.note(n, "guitar", 0.55);
     this.hud.flashNote(n);
     this.spawnNoteFx(n);
@@ -604,12 +770,49 @@ export class Game {
     }
     this.notes.push(n, this.time);
     this.hud.setTrail(this.notes.recent);
+    this.updateProgress(true);
     this.checkMelodies();
+  }
+
+  /** How many notes at the end of what was played match the start of `melody`. */
+  private matchedPrefix(melody: readonly number[]): number {
+    const r = this.notes.recent;
+    for (let k = Math.min(melody.length, r.length); k > 0; k--) {
+      let ok = true;
+      for (let i = 0; i < k; i++) if (r[r.length - k + i] !== melody[i]) ok = false;
+      if (ok) return k;
+    }
+    return 0;
+  }
+
+  /** Progress dots for the melody the nearest listening place wants; an off-key note shakes them. */
+  private updateProgress(played = false): void {
+    if (this.player.mode !== "music" || this.lesson) {
+      this.hud.setProgress(null);
+      return;
+    }
+    const t = this.nearbyTargets()[0];
+    if (!t) {
+      this.hud.setProgress(null);
+      this.progressDone = 0;
+      return;
+    }
+    const m = MELODIES[t.melody];
+    const known = this.state.knows(t.melody);
+    const done = this.matchedPrefix(m.notes);
+    if (played && known && done === 0 && this.progressDone > 0) {
+      this.hud.shakeProgress();
+      this.audio.sfxPlay("offkey");
+    }
+    this.progressDone = done;
+    this.hud.setProgress(m.notes as number[], done, known);
   }
 
   private nearbyTargets(): MusicTarget[] {
     const p = this.player.position;
-    return (this.current?.musicTargets ?? []).filter((t) => !t.solved() && Math.hypot(t.position.x - p.x, t.position.z - p.z) <= t.radius && Math.abs(t.position.y - p.y) < 4);
+    const list = (this.current?.musicTargets ?? []).filter((t) => (t.repeatable || !t.solved()) && Math.hypot(t.position.x - p.x, t.position.z - p.z) <= t.radius && Math.abs(t.position.y - p.y) < (t.heightRange ?? 4));
+    // a known tune first, so the dots show something playable
+    return list.sort((a, b) => Number(this.state.knows(b.melody)) - Number(this.state.knows(a.melody)));
   }
 
   private checkMelodies(): void {
@@ -618,10 +821,11 @@ export class Game {
       if (!m || !this.notes.endsWith(m.notes)) continue;
       this.notes.clear();
       this.hud.setTrail([]);
+      this.hud.setProgress(null);
       if (check(t.cond, this.state)) {
         this.audio.sfxPlay("success");
         this.after(0.5, () => {
-          this.lowerInstrument();
+          if (!t.repeatable) this.lowerInstrument();
           t.onSolved();
           this.refreshHud();
           this.dirty = true;
@@ -636,12 +840,18 @@ export class Game {
 
   private updateMusicTip(): void {
     if (this.player.mode !== "music") return;
-    const near = this.nearbyTargets()[0];
-    if (near) {
-      const m = MELODIES[near.melody];
-      const known = this.state.knows(near.melody);
-      const notes = known ? m.notes.map((n) => `<b style="color:${NOTE_COLOURS[n]}">${n}</b>`).join(" ") : "? ? ?";
-      const html = `Something here is listening${known ? ` for <b>${m.name}</b>` : ""}: ${notes}`;
+    const near = this.nearbyTargets();
+    this.updateProgress();
+    if (near.length) {
+      const html = near
+        .slice(0, 2)
+        .map((t) => {
+          const m = MELODIES[t.melody];
+          const known = this.state.knows(t.melody);
+          const notes = known ? m.notes.map((n) => `<b style="color:${NOTE_COLOURS[n]}">${n}</b>`).join(" ") : "? ? ?";
+          return `Something here is listening${known ? ` for <b>${m.name}</b>` : ""}: ${notes}`;
+        })
+        .join("<br>") + ` · <kbd>${this.key("hint")}</kbd> hint`;
       if (html !== this.lastTip) this.hud.setNoteTip((this.lastTip = html));
     } else if (this.lastTip) {
       this.lastTip = "";
@@ -687,14 +897,15 @@ export class Game {
   }
 
   // ======================================================================= lesson
-  private startLesson(id: string, teacher: Npc | null): void {
+  private startLesson(id: string, teacher: Npc | null, after = "teo", timbre: Timbre = "accordion"): void {
     const melody = MELODIES[id];
     if (!melody) return;
     this.mode = "lesson";
     this.lessonTeacher = teacher;
+    this.lessonAfter = after;
     this.player.setMode("music");
     this.hud.showNotebar(true, this.settings.bindings);
-    this.hud.setNoteTip(`Listen, then repeat · <kbd>${this.key("interact")}</kbd> hear it again · <kbd>${this.key("pause")}</kbd> stop`);
+    this.hud.setNoteTip(`Listen, then repeat · <kbd>${this.key("interact")}</kbd> hear it again · <kbd>${this.key("hint")}</kbd> hint · <kbd>${this.key("pause")}</kbd> stop`);
     if (teacher) {
       this.player.face(teacher.position);
       this.camera.setFocus(teacher.headPosition);
@@ -721,7 +932,7 @@ export class Game {
         }
       },
       onDemoNote: (n, i) => {
-        this.audio.note(n, "accordion", 0.5);
+        this.audio.note(n, timbre, 0.5);
         this.hud.demoNote(n);
         show("Listen…", i + 1, i);
         this.after(0.35, () => this.hud.demoNote(null));
@@ -740,14 +951,16 @@ export class Game {
     this.endLesson();
     this.state.learn(id);
     this.celebrate();
+    const after = this.lessonAfter;
     if (teacher) {
       teacher.char.playOnce("Cheer", "Play", 1);
-      this.after(1.0, () => this.talk("teo", teacher));
-    }
+      this.after(1.0, () => this.talk(after, teacher));
+    } else if (after) this.after(1.0, () => this.talk(after));
   }
 
   private endLesson(cancelled = false): void {
     if (!this.lesson) return;
+    const who = this.lessonTeacher?.name ?? "your teacher";
     this.lesson = null;
     this.hud.hideLesson();
     this.hud.demoNote(null);
@@ -756,7 +969,266 @@ export class Game {
     this.camera.setFocus(null);
     this.lessonTeacher = null;
     if (this.mode === "lesson") this.mode = "playing";
-    if (cancelled) this.hud.hint("Talk to Don Teo again whenever you're ready for the lesson.", 4);
+    if (cancelled) this.hud.hint(`Talk to ${who} again whenever you're ready for the lesson.`, 4);
+  }
+
+  // ======================================================================= hints & compass
+  /** Escalating hints: pressing the hint key again for the same problem gives the next, more direct one. */
+  private showHint(): void {
+    const list = this.current?.hints?.() ?? [];
+    const q = currentQuest(QUESTS, this.state, this.current?.id);
+    if (!list.length) {
+      const w = q?.current?.where;
+      const via = w && this.current && w.scene !== this.current.id ? routeVia(this.current.id, w.scene) : null;
+      const msg = q?.current ? `${q.current.text}${via ? ` — head for ${PLACES[w!.scene]?.name ?? w!.scene} via ${via}.` : ""}` : `Your journal (<kbd>${this.key("journal")}</kbd>) keeps track of everything you've found.`;
+      this.hud.hint(`<b>Hint</b> · ${msg}`, 7);
+      return;
+    }
+    const key = list.join("|");
+    this.hintLevel = key === this.hintKey ? Math.min(this.hintLevel + 1, list.length - 1) : 0;
+    this.hintKey = key;
+    const more = this.hintLevel < list.length - 1 ? ` <small>(press <kbd>${this.key("hint")}</kbd> again for more)</small>` : "";
+    this.hud.hint(`<b>Hint ${this.hintLevel + 1}/${list.length}</b> · ${list[this.hintLevel]}${more}`, 9);
+    this.audio.sfxPlay("ui");
+  }
+
+  private lessonHint(): void {
+    if (!this.lesson) return;
+    const m = this.lesson.melody;
+    const i = Math.max(0, this.lesson.expectedIndex);
+    const next = m.notes[i];
+    if (next !== undefined) this.hud.expectNote(next);
+    this.hud.hint(`The tune is <b>${m.notes.join(" · ")}</b>. Next: <b style="color:${NOTE_COLOURS[next ?? 1]}">${next ?? "—"}</b> (<kbd>${this.key(`note${next ?? 1}` as Action)}</kbd>).`, 6);
+  }
+
+  /** Point the HUD compass at the current objective, or name the exit toward it. */
+  private updateWaypoint(): void {
+    const s = this.current;
+    if (!s || !this.isInGame() || this.mode === "title" || this.mode === "transition") {
+      this.hud.setWaypoint(null);
+      return;
+    }
+    const q = currentQuest(QUESTS, this.state, s.id);
+    const w = q?.current?.where;
+    if (!w) {
+      this.hud.setWaypoint(null);
+      return;
+    }
+    if (w.scene !== s.id) {
+      const via = routeVia(s.id, w.scene);
+      this.hud.setWaypoint(via ? { label: PLACES[w.scene]?.name ?? w.label, via } : null);
+      return;
+    }
+    if (!w.pos) {
+      this.hud.setWaypoint({ label: w.label });
+      return;
+    }
+    const p = this.player.position;
+    const dx = w.pos[0] - p.x;
+    const dz = w.pos[2] - p.z;
+    const dist = Math.hypot(dx, dz, w.pos[1] - p.y);
+    if (dist < 2.5) {
+      this.hud.setWaypoint({ label: w.label });
+      return;
+    }
+    const y = this.camera.yaw;
+    const f = { x: -Math.sin(y), z: -Math.cos(y) };
+    const r = { x: Math.cos(y), z: -Math.sin(y) };
+    const rel = Math.atan2(dx * r.x + dz * r.z, dx * f.x + dz * f.z);
+    const up = w.pos[1] - p.y > 2.5 ? " ↑" : w.pos[1] - p.y < -2.5 ? " ↓" : "";
+    this.hud.setWaypoint({ label: w.label + up, angle: rel - Math.PI / 2, dist });
+  }
+
+  // ======================================================================= rhythm challenge
+  private rhythmAuto = false;
+
+  private startRhythm(id: string): void {
+    const def = CHARTS[id];
+    if (!def) return console.warn(`No chart ${id}`);
+    this.rhythmDef = def;
+    this.rhythmTempo = 1;
+    this.mode = "rhythm";
+    this.input.exitPointerLock();
+    if (this.player.hasGuitar) this.player.setMode("music");
+    const npc = this.current?.npcs.find((n) => n.id === def.npc);
+    if (npc) {
+      this.player.face(npc.position);
+      this.camera.setFocus(npc.headPosition);
+    }
+    this.newRhythmRun();
+  }
+
+  private newRhythmRun(): void {
+    const def = this.rhythmDef!;
+    this.rhythm = new RhythmChallenge(def.cues, this.rhythmTempo);
+    this.rhythmPhase = "ready";
+    this.rhythmBeat = -1;
+    this.rhythmView.show(`${def.title}${this.rhythmTempo < 1 ? " · slower" : ""}`, this.rhythm, this.settings.bindings, this.input.padActive);
+    this.rhythmView.setStatus(`Pluck each string as its note reaches the line. <kbd>${this.key("interact")}</kbd> count in · <kbd>${this.key("pause")}</kbd> step away`);
+  }
+
+  private rhythmKeys(): void {
+    const i = this.input;
+    const ch = this.rhythm;
+    if (!ch) return;
+    if (i.pressed("pause")) return this.closeRhythm(false);
+    if (this.rhythmPhase === "ready") {
+      if (i.pressed("interact")) {
+        this.rhythmPhase = "playing";
+        this.rhythmView.setStatus("Here we go — one, two, three, four…");
+      }
+      return;
+    }
+    if (this.rhythmPhase === "playing") {
+      for (const n of this.notesPressed()) {
+        this.audio.note(n, "guitar", 0.5);
+        this.hud.flashNote(n);
+        const r = ch.input(n);
+        if (r?.judgement === "wrong") this.audio.sfxPlay("offkey");
+      }
+      return;
+    }
+    // result
+    const res = ch.result();
+    if (res.passed) {
+      if (i.pressed("interact")) this.closeRhythm(true);
+    } else if (i.pressed("interact")) this.newRhythmRun();
+    else if (i.pressed("hint")) {
+      this.rhythmTempo = 0.75;
+      this.newRhythmRun();
+    }
+  }
+
+  private updateRhythm(dt: number): void {
+    const ch = this.rhythm;
+    const def = this.rhythmDef;
+    if (!ch || !def || this.rhythmPhase !== "playing") return;
+    if (this.rhythmAuto) {
+      ch.cues.forEach((c, i) => {
+        if (ch.judgement(i) === null && Math.abs(c.t - ch.time) < 0.06) ch.input(c.note);
+      });
+    }
+    ch.update(dt);
+    const spb = 60 / (def.bpm * this.rhythmTempo);
+    const beat = Math.floor(ch.time / spb);
+    if (beat !== this.rhythmBeat) {
+      this.rhythmBeat = beat;
+      this.audio.note(beat % 4 === 0 ? 1 : 5, "marimba", beat < 4 ? 0.4 : 0.18);
+    }
+    this.rhythmView.update(ch);
+    if (ch.finished) {
+      this.rhythmPhase = "result";
+      const r = ch.result();
+      const pct = Math.round(r.score * 100);
+      if (r.passed) {
+        this.state.set(def.passFlag);
+        this.audio.sfxPlay("success");
+        this.rhythmView.setStatus(`¡Bravo! ${pct}% · ${r.perfect} perfect, ${r.hits - r.perfect} good · <kbd>${this.key("interact")}</kbd> take a bow`);
+      } else {
+        this.audio.sfxPlay("error");
+        this.rhythmView.setStatus(
+          `${pct}% — the band needs ${Math.round(ch.passMark * 100)}%. <kbd>${this.key("interact")}</kbd> try again · <kbd>${this.key("hint")}</kbd> ask the band to play slower · <kbd>${this.key("pause")}</kbd> step away`,
+        );
+      }
+    }
+  }
+
+  private closeRhythm(passed: boolean): void {
+    if (!this.rhythmDef) return;
+    const def = this.rhythmDef;
+    this.rhythmView.hide();
+    this.rhythm = null;
+    this.rhythmDef = null;
+    this.camera.setFocus(null);
+    this.lowerInstrument();
+    if (this.mode === "rhythm") this.mode = "playing";
+    this.player.setMode("free");
+    if (passed) {
+      this.current?.hooks["band:cheer"]?.();
+      const npc = this.current?.npcs.find((n) => n.id === def.npc);
+      this.after(0.6, () => this.talk(def.after, npc));
+    } else if (!this.state.has(def.passFlag)) this.hud.hint("Talk to the bandleader whenever you want another go.", 4);
+    this.refreshHud();
+  }
+
+  // ======================================================================= memory loom
+  private startArrangement(id: string): void {
+    const def = ARRANGEMENTS[id];
+    if (!def) return console.warn(`No arrangement ${id}`);
+    const frags = [...def.fragments];
+    if (def.bonus && this.state.hasItem(def.bonus.item)) frags.splice(def.bonus.at, 0, def.bonus.fragment);
+    this.arrangeDef = def;
+    this.arrangement = new Arrangement(frags);
+    this.mode = "arrange";
+    this.player.setMode("locked");
+    this.input.exitPointerLock();
+    this.lowerInstrument();
+    const k = (a: Action) => `<kbd>${this.key(a)}</kbd>`;
+    const keys = this.input.padActive
+      ? "<kbd>D-pad</kbd> choose · <kbd>A</kbd> pick up / swap · <kbd>X</kbd> check · <kbd>Y</kbd> hint · <kbd>B</kbd> step away"
+      : `${k("left")}${k("right")} choose · ${k("interact")} pick up / swap (or click) · ${k("instrument")} check · ${k("hint")} hint · ${k("pause")} step away`;
+    this.arrangeView.show(def.title, def.intro, this.arrangement, keys);
+    this.audio.sfxPlay("open");
+  }
+
+  private arrangeKeys(): void {
+    const i = this.input;
+    const v = this.arrangeView;
+    if (i.keyPressed("pause") || i.padTapped("Pad1")) return this.closeArrangement(false);
+    if (i.keyPressed("left") || i.keyPressed("camLeft") || i.padTapped("Pad14") || i.padTapped("PadLX-")) v.move(-1);
+    if (i.keyPressed("right") || i.keyPressed("camRight") || i.padTapped("Pad15") || i.padTapped("PadLX+")) v.move(1);
+    if (i.keyPressed("interact") || i.keyPressed("jump") || i.padTapped("Pad0")) v.pick();
+    if (i.keyPressed("instrument") || i.padTapped("Pad2")) this.checkArrangement();
+    if (i.keyPressed("hint") || i.padTapped("Pad3")) this.arrangementHint();
+  }
+
+  private checkArrangement(): void {
+    const a = this.arrangement;
+    if (!a) return;
+    const n = a.check();
+    this.arrangeView.held = null;
+    this.arrangeView.render();
+    if (a.solved) {
+      this.audio.sfxPlay("memory");
+      this.arrangeView.say("The threads pull tight. The memory holds.");
+      this.after(1.0, () => this.closeArrangement(true));
+    } else {
+      this.audio.sfxPlay(n > 0 ? "card" : "offkey");
+      const wrong = a.size - n;
+      this.arrangeView.say(
+        n === 0
+          ? "None of them sit right yet. Read the clues at the bottom of each card — they tell the time of day."
+          : `${n} of ${a.size} are in their place and lock. ${wrong} still ${wrong === 1 ? "drifts" : "drift"}. Swap the loose cards and check again.${a.checks >= 2 ? " (Stuck? Ask for a hint.)" : ""}`,
+      );
+    }
+  }
+
+  private arrangementHint(): void {
+    const a = this.arrangement;
+    if (!a) return;
+    const slot = a.hint();
+    this.arrangeView.held = null;
+    this.arrangeView.render();
+    if (slot >= 0) {
+      this.audio.sfxPlay("card");
+      this.arrangeView.say(`"${a.fragmentAt(slot).title}" belongs there — ${a.fragmentAt(slot).clue.toLowerCase()}`);
+    }
+    if (a.solved) this.checkArrangement();
+  }
+
+  private closeArrangement(solved: boolean): void {
+    if (!this.arrangeDef) return;
+    const def = this.arrangeDef;
+    this.arrangeView.hide();
+    this.arrangement = null;
+    this.arrangeDef = null;
+    if (this.mode === "arrange") this.mode = "playing";
+    this.player.setMode("free");
+    if (solved) {
+      this.state.set(`${def.id}_woven`);
+      this.fireEvent(def.solvedEvent);
+    } else this.hud.hint("You can come back to the loom whenever you like — the clues on the cards won't change.", 5);
+    this.refreshHud();
   }
 
   // ======================================================================= cinematic & feedback
@@ -797,9 +1269,9 @@ export class Game {
 
   private refreshHud(): void {
     if (!this.isInGame()) return;
-    const q = currentQuest(QUESTS, this.state);
-    this.hud.setObjective(q, this.state.has("chapter1_complete") ? "Part One complete — thank you for playing!" : "Explore");
-    this.hud.setKeys(this.settings.bindings, this.player.hasGuitar);
+    const q = currentQuest(QUESTS, this.state, this.current?.id);
+    this.hud.setObjective(q, this.state.has("part2_complete") ? "Part Two complete — the Quiet Quarter awaits in Part Three." : this.state.has("chapter1_complete") ? "Explore the City of the Remembered" : "Explore");
+    this.hud.setKeys(this.settings.bindings, this.player.hasGuitar, this.input.padActive);
     const text = q?.current?.text ?? "";
     if (text && text !== this.questText && this.questText) this.audio.sfxPlay("ui");
     this.questText = text;
@@ -885,6 +1357,18 @@ export class Game {
       time: () => this.time,
       cameraYaw: () => this.camera.yaw,
       setCameraYaw: (y: number) => (this.camera.yaw = y),
+      trust: (who: string) => this.state.trust(who),
+      rhythm: () => (this.rhythm ? { phase: this.rhythmPhase, time: this.rhythm.time, tempo: this.rhythmTempo, result: this.rhythm.result(), finished: this.rhythm.finished } : null),
+      rhythmAutoplay: (on: boolean) => (this.rhythmAuto = on),
+      arrangement: () => (this.arrangement ? { order: [...this.arrangement.order], locked: [...this.arrangement.locked], ids: this.arrangement.fragments.map((f) => f.id), solved: this.arrangement.solved, cursor: this.arrangeView.cursor, held: this.arrangeView.held } : null),
+      setPads: (fn: () => (Gamepad | null)[]) => (this.input.getPads = fn),
+      padActive: () => this.input.padActive,
+      fire: (e: string) => this.fireEvent(e),
+      setFlag: (f: string, v = true) => this.state.set(f, v),
+      give: (id: string) => this.state.addItem(id),
+      learn: (id: string) => this.state.learn(id),
+      nearbyTargets: () => this.nearbyTargets().map((t) => t.id),
+      waypoint: () => (document.getElementById("waypoint")?.hidden ? null : (document.getElementById("waypoint")?.textContent ?? null)),
       renderInfo: () => ({ ...this.renderer.renderer.info.render, programs: this.renderer.renderer.info.programs?.length ?? 0 }),
     };
   }

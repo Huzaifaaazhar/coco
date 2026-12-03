@@ -302,6 +302,26 @@ export function buildAfterlife(ctx: GameContext): GameScene {
   sumFlowers.arc(new THREE.Vector3(0, 0.1, 0), 2.3, 0, Math.PI * 2, 30, "x", 1.4).build(1.1);
   summit.add(sumFlowers.group);
   stairCols.push(world.box([summit.position.x - 2.4, topY - 0.4, topZ - 2.4], [summit.position.x + 2.4, topY, topZ + 2.4], { enabled: false }));
+  // the petal gondola: a lantern-lit cabin on a cable up into the City
+  const gondola = new THREE.Group();
+  gondola.position.set(0, 0, -3.4);
+  summit.add(gondola);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.9, 1.6), plaster(Palette.rose));
+  cab.position.y = 1.35;
+  gondola.add(cab);
+  const cabRoof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 0.8, 4), plaster(Palette.tealLight));
+  cabRoof.position.y = 2.7;
+  cabRoof.rotation.y = Math.PI / 4;
+  gondola.add(cabRoof);
+  const cabWin = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.8), glow(Palette.candle, 1.4));
+  cabWin.position.set(0, 1.6, 0.81);
+  gondola.add(cabWin);
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 80, 4), new THREE.MeshStandardMaterial({ color: Palette.shadow }));
+  cable.position.set(0, 3.1 + 18, -36);
+  cable.rotation.x = -1.11;
+  gondola.add(cable);
+  const gondolaCol = world.box([summit.position.x - 1.2, topY, topZ - 4.2], [summit.position.x + 1.2, topY + 2.4, topZ - 2.6], { enabled: false });
+  stairCols.push(gondolaCol);
   const stairLight = new THREE.PointLight(Palette.marigold, 0, 18, 1.5);
   stairLight.position.set(0, 3, -R - 5);
   scene.add(stairLight);
@@ -502,6 +522,15 @@ export function buildAfterlife(ctx: GameContext): GameScene {
     { id: "shrine", position: new THREE.Vector3(-8.3, 0, -4.8), radius: 2.0, label: "Read the shrine", action: () => ctx.talk("shrine"), marker: 2.2 },
     { id: "waltz", position: new THREE.Vector3(-10.4, 3.6, -10.4), radius: 1.7, label: "Pick up the dance card", action: () => ctx.talk("waltz"), marker: 0, enabled: () => !st.hasItem("memory_waltz") },
     { id: "veil", position: new THREE.Vector3(0, 0, R + 22), radius: 2.6, label: "Look back along the bridge", action: () => ctx.talk("landing_veil"), marker: 0 },
+    {
+      id: "gondola",
+      position: new THREE.Vector3(summit.position.x, topY, topZ - 1.6),
+      radius: 2.2,
+      label: "Ride the petal gondola into the City",
+      action: () => ctx.goTo("market", "from_landing"),
+      marker: 2.6,
+      enabled: () => st.has("chapter1_complete"),
+    },
   ];
 
   const musicTargets: MusicTarget[] = [
@@ -551,7 +580,7 @@ export function buildAfterlife(ctx: GameContext): GameScene {
       onEnter: () => {
         st.set("chapter1_complete");
         ctx.celebrate();
-        ctx.cinematic(new THREE.Vector3(-2, 12, -105), 5, () => ctx.hint("Part One complete. The City of the Remembered waits — and somewhere in it, Celestina.", 9));
+        ctx.cinematic(new THREE.Vector3(-2, 12, -105), 5, () => ctx.hint("The City of the Remembered waits — and somewhere in it, Celestina. The petal gondola at the top of the stair will take you there.", 9));
         ctx.chapterCard("End of Part One", "The City Awaits", "Every song you carry is a door.");
       },
     },
@@ -588,6 +617,7 @@ export function buildAfterlife(ctx: GameContext): GameScene {
     spawns: {
       bridge: { pos: new THREE.Vector3(0, 0, R + 9), yaw: Math.PI },
       plaza: { pos: new THREE.Vector3(0, 0, 6), yaw: Math.PI },
+      summit: { pos: new THREE.Vector3(summit.position.x, topY, topZ + 1.2), yaw: 0 },
     },
     env: { track: "afterlife", camera: "exterior", killY: -12, bloom: 0.85, exposure: 1.15 },
     updatables,

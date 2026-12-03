@@ -10,6 +10,16 @@ export interface GameStateData {
   position: [number, number, number] | null;
   yaw: number;
   playtime: number;
+  /** Relationship values per character id (0 = neutral). */
+  trust: Record<string, number>;
+  /** Why each relationship changed, oldest first — shown in the journal. */
+  trustLog: TrustEntry[];
+}
+
+export interface TrustEntry {
+  who: string;
+  delta: number;
+  why: string;
 }
 
 export type StateEvents = {
@@ -17,6 +27,7 @@ export type StateEvents = {
   itemAdded: { id: string };
   itemRemoved: { id: string };
   melodyLearned: { id: string };
+  trust: TrustEntry & { value: number };
   changed: Record<string, never>;
 };
 
@@ -30,6 +41,8 @@ export function emptyState(): GameStateData {
     position: null,
     yaw: Math.PI,
     playtime: 0,
+    trust: {},
+    trustLog: [],
   };
 }
 
@@ -47,6 +60,8 @@ export class GameState {
   position: [number, number, number] | null = null;
   yaw = Math.PI;
   playtime = 0;
+  private trustValues = new Map<string, number>();
+  private trustEntries: TrustEntry[] = [];
 
   constructor(data?: GameStateData) {
     if (data) this.load(data);
@@ -109,6 +124,30 @@ export class GameState {
     return [...this.melodies];
   }
 
+  // -- relationships --------------------------------------------------------
+  trust(who: string): number {
+    return this.trustValues.get(who) ?? 0;
+  }
+
+  /** Change a relationship. Values are clamped to -3..3; every change keeps its reason. */
+  changeTrust(who: string, delta: number, why: string): void {
+    const value = Math.max(-3, Math.min(3, this.trust(who) + delta));
+    this.trustValues.set(who, value);
+    const entry = { who, delta, why };
+    this.trustEntries.push(entry);
+    if (this.trustEntries.length > 60) this.trustEntries.shift();
+    this.events.emit("trust", { ...entry, value });
+    this.events.emit("changed", {});
+  }
+
+  get trustLog(): readonly TrustEntry[] {
+    return this.trustEntries;
+  }
+
+  get relationships(): Record<string, number> {
+    return Object.fromEntries(this.trustValues);
+  }
+
   // -- persistence ----------------------------------------------------------
   toJSON(): GameStateData {
     return {
@@ -120,6 +159,8 @@ export class GameState {
       position: this.position ? [...this.position] : null,
       yaw: this.yaw,
       playtime: Math.round(this.playtime),
+      trust: Object.fromEntries(this.trustValues),
+      trustLog: this.trustEntries.map((e) => ({ ...e })),
     };
   }
 
@@ -132,6 +173,8 @@ export class GameState {
     this.position = data.position ? [...data.position] : null;
     this.yaw = data.yaw;
     this.playtime = data.playtime;
+    this.trustValues = new Map(Object.entries(data.trust ?? {}));
+    this.trustEntries = (data.trustLog ?? []).map((e) => ({ ...e }));
     this.events.emit("changed", {});
   }
 }

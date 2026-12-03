@@ -4,7 +4,7 @@ import { keyLabel, type Bindings } from "../core/input";
 import type { QuestStatus } from "../systems/quests";
 import { h } from "./dom";
 
-export const NOTE_COLOURS = ["", "#FF9A1F", "#F06292", "#3FB7B0", "#A070FF", "#F2B134"];
+export const NOTE_COLOURS = ["", "#FF9A1F", "#F06292", "#3FB7B0", "#A070FF", "#F2B134", "#7EF0E0", "#FF6F61"];
 
 /** Objective panel, interaction prompt, hints, toasts, note bar, lesson panel, chapter cards, fades. */
 export class Hud {
@@ -21,6 +21,9 @@ export class Hud {
   readonly lesson: HTMLElement;
   private chapter: HTMLElement;
   readonly fade: HTMLElement;
+  private waypoint: HTMLElement;
+  private progress: HTMLElement;
+  private strings = 5;
   private hintTimer = 0;
   private lastObjective = "";
   onNoteClick?: (n: number) => void;
@@ -32,7 +35,7 @@ export class Hud {
     this.hintEl = h("div", { id: "hint", role: "status", "aria-live": "polite" });
     this.toasts = h("div", { id: "toasts", "aria-live": "polite" });
     const strings = h("div", { class: "strings" });
-    for (let n = 1; n <= 5; n++) {
+    for (let n = 1; n <= 7; n++) {
       const b = h("button", { class: "note-btn", style: `--c:${NOTE_COLOURS[n]}`, "aria-label": `Play note ${n} (${NOTE_NAMES[n]})` }, h("span", { class: "num" }, String(n)), h("span", { class: "name" }, NOTE_NAMES[n]));
       b.addEventListener("pointerdown", (e) => {
         e.preventDefault();
@@ -43,11 +46,13 @@ export class Hud {
     }
     this.trail = h("div", { class: "trail" });
     this.noteTip = h("div", { class: "tip" });
-    this.notebar = h("div", { id: "notebar", hidden: true }, this.trail, strings, this.noteTip);
+    this.progress = h("div", { class: "progress", hidden: true });
+    this.notebar = h("div", { id: "notebar", hidden: true }, this.progress, this.trail, strings, this.noteTip);
+    this.waypoint = h("div", { id: "waypoint", hidden: true, "aria-live": "off" });
     this.lesson = h("div", { id: "lesson", class: "panel papel-edge", hidden: true });
     this.chapter = h("div", { id: "chapter-card" });
     this.fade = h("div", { id: "fade" });
-    this.root = h("div", { id: "hud" }, this.objective, this.keys, this.prompt, this.hintEl, this.toasts, this.notebar, this.lesson, this.chapter);
+    this.root = h("div", { id: "hud" }, this.objective, this.waypoint, this.keys, this.prompt, this.hintEl, this.toasts, this.notebar, this.lesson, this.chapter);
     parent.append(this.root, this.fade);
   }
 
@@ -73,12 +78,60 @@ export class Hud {
     }
   }
 
-  setKeys(b: Bindings, hasGuitar: boolean): void {
+  setKeys(b: Bindings, hasGuitar: boolean, pad = false): void {
+    if (pad) {
+      this.keys.innerHTML =
+        `<kbd>L-stick</kbd> move (push fully to run) · <kbd>A</kbd> jump · <kbd>X</kbd> interact<br>` +
+        `${hasGuitar ? "<kbd>LB</kbd> guitarrita (strings: D-pad, Y, LT, RT) · " : ""}<kbd>Y</kbd> hint · <kbd>View</kbd> journal · <kbd>Menu</kbd> pause<br>` +
+        `<kbd>R-stick</kbd> camera`;
+      return;
+    }
     const k = (a: keyof Bindings) => `<kbd>${keyLabel(b[a][0])}</kbd>`;
     this.keys.innerHTML =
       `${k("forward")}${k("left")}${k("back")}${k("right")} move · ${k("run")} run · ${k("jump")} jump<br>` +
-      `${k("interact")} interact · ${hasGuitar ? `${k("instrument")} guitarrita · ` : ""}${k("journal")} journal · ${k("pause")} menu<br>` +
+      `${k("interact")} interact · ${hasGuitar ? `${k("instrument")} guitarrita · ` : ""}${k("hint")} hint · ${k("journal")} journal · ${k("pause")} menu<br>` +
       `drag mouse / ${k("camLeft")}${k("camRight")} camera`;
+  }
+
+  /**
+   * Objective compass: an arrow relative to where the camera looks, the
+   * place's name and the distance; or the exit to take when it is in another
+   * district. Pass null to hide.
+   */
+  setWaypoint(w: { label: string; angle?: number; dist?: number; via?: string } | null): void {
+    if (!w) {
+      this.waypoint.hidden = true;
+      return;
+    }
+    this.waypoint.hidden = false;
+    const arrow = w.angle === undefined ? "⇢" : `<span class="arrow" style="transform:rotate(${w.angle.toFixed(2)}rad)">➤</span>`;
+    const html = w.via ? `${arrow}<span>${w.label} <small>via ${w.via}</small></span>` : `${arrow}<span>${w.label}${w.dist !== undefined ? ` <small>${Math.round(w.dist)} m</small>` : ""}</span>`;
+    if (this.waypoint.innerHTML !== html) this.waypoint.innerHTML = html;
+  }
+
+  /** Show only the strings the guitarrita has (5, or 7 after Lucho's repair). */
+  setStrings(n: number): void {
+    this.strings = n;
+    this.noteButtons.forEach((b, i) => (b.hidden = i >= n));
+  }
+
+  /** Dots for the melody a nearby place is listening for: filled as the player gets it right. */
+  setProgress(notes: number[] | null, done = 0, known = true): void {
+    if (!notes) {
+      this.progress.hidden = true;
+      return;
+    }
+    this.progress.hidden = false;
+    const html = notes
+      .map((n, i) => `<span class="pdot${i < done ? " done" : ""}" style="--c:${NOTE_COLOURS[n]}">${known || i < done ? n : "?"}</span>`)
+      .join("");
+    if (this.progress.innerHTML !== html) this.progress.innerHTML = html;
+  }
+
+  shakeProgress(): void {
+    this.progress.classList.remove("shake");
+    void this.progress.offsetWidth;
+    this.progress.classList.add("shake");
   }
 
   showPrompt(key: string | null, label = ""): void {
@@ -103,11 +156,12 @@ export class Hud {
   toastItem(id: string): void {
     const item = ITEMS[id];
     if (!item) return;
-    this.toast(item.glyph, item.kind === "memory" ? "Family Memory recovered" : `${ITEM_KIND_LABEL[item.kind]} acquired`, item.name);
+    const kind = item.kind === "memory" ? "Family Memory recovered" : item.kind === "echo" ? "Memory reconstructed" : item.kind === "letter" ? "Lost letter found" : `${ITEM_KIND_LABEL[item.kind]} acquired`;
+    this.toast(item.glyph, kind, item.name);
   }
 
-  toast(glyph: string, kind: string, name: string): void {
-    const t = h("div", { class: "toast" }, h("div", { class: "glyph" }, glyph), h("div", {}, h("div", { class: "kind" }, kind), h("div", { class: "name" }, name)));
+  toast(glyph: string, kind: string, name: string, cls = ""): void {
+    const t = h("div", { class: `toast ${cls}` }, h("div", { class: "glyph" }, glyph), h("div", {}, h("div", { class: "kind" }, kind), h("div", { class: "name" }, name)));
     this.toasts.append(t);
     window.setTimeout(() => t.remove(), 4800);
   }
@@ -117,10 +171,12 @@ export class Hud {
     this.notebar.hidden = !show;
     if (show && b) {
       this.noteButtons.forEach((btn, i) => {
+        btn.hidden = i >= this.strings;
         const key = keyLabel(b[`note${i + 1}` as keyof Bindings][0]);
         btn.querySelector(".num")!.textContent = key;
       });
-      this.noteTip.innerHTML = `Pluck strings with <kbd>${keyLabel(b.note1[0])}</kbd>–<kbd>${keyLabel(b.note5[0])}</kbd> or click · <kbd>${keyLabel(b.instrument[0])}</kbd> lower the guitarrita`;
+      const last = this.strings >= 7 ? b.note7 : b.note5;
+      this.noteTip.innerHTML = `Pluck strings with <kbd>${keyLabel(b.note1[0])}</kbd>–<kbd>${keyLabel(last[0])}</kbd> or click · <kbd>${keyLabel(b.instrument[0])}</kbd> lower the guitarrita`;
     }
   }
 

@@ -8,7 +8,7 @@ export interface KeyValueStore {
   removeItem(key: string): void;
 }
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = "sbmb.save";
 export const SETTINGS_KEY = "sbmb.settings";
 
@@ -61,6 +61,17 @@ export function validateState(raw: unknown): GameStateData | null {
   if (Array.isArray(r.position) && r.position.length === 3 && r.position.every(isNum)) {
     position = r.position as [number, number, number];
   }
+  const trust: Record<string, number> = {};
+  if (r.trust && typeof r.trust === "object" && !Array.isArray(r.trust)) {
+    for (const [k, v] of Object.entries(r.trust as Record<string, unknown>)) if (isNum(v)) trust[k] = Math.max(-3, Math.min(3, Math.round(v)));
+  }
+  const trustLog: GameStateData["trustLog"] = [];
+  if (Array.isArray(r.trustLog)) {
+    for (const e of r.trustLog) {
+      const o = e as Record<string, unknown>;
+      if (o && typeof o.who === "string" && isNum(o.delta) && typeof o.why === "string") trustLog.push({ who: o.who, delta: o.delta, why: o.why });
+    }
+  }
   return {
     flags: [...new Set(r.flags)],
     inventory: [...new Set(r.inventory)],
@@ -70,10 +81,15 @@ export function validateState(raw: unknown): GameStateData | null {
     position,
     yaw: isNum(r.yaw) ? r.yaw : emptyState().yaw,
     playtime: isNum(r.playtime) ? Math.max(0, r.playtime) : 0,
+    trust,
+    trustLog,
   };
 }
 
-/** Upgrade older save layouts. Version 0 (prototype) stored state at the top level. */
+/**
+ * Upgrade older save layouts. Version 0 (prototype) stored state at the top
+ * level; version 1 (Part One) had no relationships, which start neutral.
+ */
 export function migrate(raw: unknown): SaveFile | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
@@ -81,7 +97,7 @@ export function migrate(raw: unknown): SaveFile | null {
     const state = validateState(r);
     return state ? { version: SAVE_VERSION, savedAt: new Date(0).toISOString(), state } : null;
   }
-  if (r.version === SAVE_VERSION) {
+  if (r.version === 1 || r.version === SAVE_VERSION) {
     const state = validateState(r.state);
     return state ? { version: SAVE_VERSION, savedAt: String(r.savedAt ?? ""), state } : null;
   }

@@ -1,5 +1,5 @@
-/** Notes are 1..5 — the five strings of the guitarrita (a major pentatonic). */
-export type Note = 1 | 2 | 3 | 4 | 5;
+/** Notes are 1..7 — the strings of the guitarrita (five at first; Lucho adds two high strings in the City). */
+export type Note = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export interface Melody {
   id: string;

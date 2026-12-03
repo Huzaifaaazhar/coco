@@ -19,15 +19,61 @@ export const MELODIES: Record<string, Melody> = {
     notes: [5, 4, 3, 1, 2, 3],
     description: "Ofelio's half and Marisol's verse together — the song the Bell Gate of the Petal Landing was built to answer.",
   },
+
+  // ---------------------------------------------------------------- Part Two: Celestina's Motif and its variations
+  // The motif is the music-box phrase (3-2-1-2-3: down, down, up, up). Each
+  // district of the City remembers it differently; all of them are original.
+  lift_call: {
+    id: "lift_call",
+    name: "The Lift Call",
+    notes: [1, 3, 5],
+    description: "Three rising notes. The bell-lifts of the Barrio de los Puentes climb when they hear it — and sink again for the same notes played downward (5·3·1).",
+  },
+  lift_down: {
+    id: "lift_down",
+    name: "The Lift Call (downward)",
+    notes: [5, 3, 1],
+    description: "The Lift Call played from the top. Brings a bell-lift back down.",
+  },
+  var_luthier: {
+    id: "var_luthier",
+    name: "Variation I · The Luthier's Tuning",
+    notes: [5, 4, 3, 4, 5, 6],
+    description:
+      "Celestina's motif lifted a step and finished on the new high string. Lucho tuned every guitar he ever built to it — his daughter Amparo hummed it while he worked.",
+  },
+  var_trumpet: {
+    id: "var_trumpet",
+    name: "Variation II · The Trumpet's Answer",
+    notes: [6, 5, 4, 5, 6, 7],
+    description: "Chela's answer to the motif, climbing to the highest string. The Plaza band played it for years without saying whose it was.",
+  },
+  var_garden: {
+    id: "var_garden",
+    name: "Variation III · The Garden Waltz",
+    notes: [3, 4, 5, 4, 3, 1],
+    description: "The motif turned upside down and brought home — the waltz Rosalba and Joaquín danced at their wedding, with Celestina on guitar.",
+  },
+  celestina_motif: {
+    id: "celestina_motif",
+    name: "Celestina's Motif (whole)",
+    notes: [3, 2, 1, 2, 3, 6, 7, 6],
+    description: "The question and its answer: the phrase from the music box, then the reply Celestina wrote for it. The archive's last door listens for this.",
+  },
 };
 
-/** Musical identity of each note: a G major pentatonic across the five strings. */
+/** Musical identity of each note: G major pentatonic, five strings plus the two high ones Lucho adds. */
 export const NOTE_FREQS: Record<number, number> = {
   1: 196.0, // G3
   2: 220.0, // A3
   3: 246.94, // B3
   4: 293.66, // D4
   5: 329.63, // E4
+  6: 392.0, // G4
+  7: 440.0, // A4
 };
 
-export const NOTE_NAMES: Record<number, string> = { 1: "Sol", 2: "La", 3: "Si", 4: "Re", 5: "Mi" };
+export const NOTE_NAMES: Record<number, string> = { 1: "Sol", 2: "La", 3: "Si", 4: "Re", 5: "Mi", 6: "Sol'", 7: "La'" };
+
+/** The flag that gives the guitarrita its sixth and seventh strings. */
+export const SEVEN_STRINGS = "seven_strings";

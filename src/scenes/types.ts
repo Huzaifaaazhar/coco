@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { Npc } from "../actors/npc";
 import type { Player } from "../actors/player";
+import type { Action } from "../core/input";
 import type { Assets } from "../engine/assets";
 import type { AudioEngine, MusicTrack } from "../engine/audio";
 import type { CameraRig } from "../engine/cameraRig";
@@ -33,6 +34,10 @@ export interface MusicTarget {
   onSolved: () => void;
   /** Played the right tune but the condition fails. */
   onNotReady?: () => void;
+  /** How far above or below the target the player may stand (default 4 m). */
+  heightRange?: number;
+  /** Targets that can be triggered again and again (lifts). */
+  repeatable?: boolean;
 }
 
 export interface Trigger {
@@ -69,7 +74,9 @@ export interface GameContext {
   goTo(sceneId: string, spawn: string): void;
   celebrate(): void;
   chapterCard(num: string, name: string, line: string): void;
-  key(action: "interact" | "instrument" | "note1" | "note5" | "jump"): string;
+  key(action: Action): string;
+  /** Fire a game-level event (lessons, rhythm challenges, memory looms…). */
+  event(name: string): void;
   /** Run a short scripted beat: input locked, camera focused, then released. */
   cinematic(focus: THREE.Vector3, seconds: number, onDone?: () => void): void;
 }
@@ -90,6 +97,8 @@ export interface GameScene {
   /** Proximity to the scene's music source, 0..1 (optional). */
   musicProximity?: (p: THREE.Vector3) => number;
   onEnter?: () => void;
+  /** Escalating hints for whatever the player is stuck on here (H / pad Y). */
+  hints?: () => string[];
   dispose(): void;
 }
 

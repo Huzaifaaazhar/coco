@@ -147,7 +147,8 @@ describe("quests", () => {
     for (const f of ["met_ofelio", "met_marisol", "marisol_restored", "gate_open", "chapter1_complete"]) s.set(f);
     s.addItem("song_lost_verse");
     expect(questStatus(QUESTS[2], s).complete).toBe(true);
-    expect(currentQuest(QUESTS, s)).toBeNull();
+    // Part Two picks up straight away: the gondola into the City
+    expect(currentQuest(QUESTS, s)?.quest.id).toBe("city_arrival");
   });
 });
 

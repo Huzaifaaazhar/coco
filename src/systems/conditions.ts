@@ -12,6 +12,17 @@ export interface Condition {
   melody?: string;
   notMelody?: string;
   any?: Condition[];
+  /** Relationship thresholds: every listed character's trust must be at least the value. */
+  trustAtLeast?: Record<string, number>;
+  /** …and strictly below this value. */
+  trustBelow?: Record<string, number>;
+}
+
+/** A change in how a character feels about Nico, with the reason shown to the player. */
+export interface TrustChange {
+  who: string;
+  delta: number;
+  why: string;
 }
 
 export interface Effect {
@@ -20,6 +31,7 @@ export interface Effect {
   give?: string;
   take?: string;
   teach?: string;
+  trust?: TrustChange;
   /** Named hook handled by the game layer (e.g. "teo:lesson"). */
   event?: string;
 }
@@ -35,6 +47,8 @@ export function check(cond: Condition | undefined, state: GameState): boolean {
   if (cond.melody && !state.knows(cond.melody)) return false;
   if (cond.notMelody && state.knows(cond.notMelody)) return false;
   if (cond.any && !cond.any.some((c) => check(c, state))) return false;
+  if (cond.trustAtLeast && !Object.entries(cond.trustAtLeast).every(([who, v]) => state.trust(who) >= v)) return false;
+  if (cond.trustBelow && !Object.entries(cond.trustBelow).every(([who, v]) => state.trust(who) < v)) return false;
   return true;
 }
 
@@ -48,6 +62,7 @@ export function apply(effects: Effect[] | undefined, state: GameState, hook?: Ef
     if (e.give) state.addItem(e.give);
     if (e.take) state.removeItem(e.take);
     if (e.teach) state.learn(e.teach);
+    if (e.trust) state.changeTrust(e.trust.who, e.trust.delta, e.trust.why);
     if (e.event && hook) hook(e.event);
   }
 }

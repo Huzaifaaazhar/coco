@@ -4,8 +4,25 @@ import { NOTE_FREQS } from "../data/melodies";
  * All sound is synthesised at runtime with WebAudio — original music and
  * effects, no audio files. Buses: master → music / sfx / ambience.
  */
-export type Timbre = "guitar" | "accordion" | "bell" | "musicbox";
-export type MusicTrack = "home" | "street" | "afterlife" | "title" | "none";
+export type Timbre = "guitar" | "accordion" | "bell" | "musicbox" | "brass" | "marimba";
+export type MusicTrack = "home" | "street" | "afterlife" | "title" | "market" | "plaza" | "garden" | "bridges" | "archive" | "none";
+
+/** Tempo (seconds per beat) and ambience bed per track. */
+const TRACKS: Record<Exclude<MusicTrack, "none">, { spb: number; amb?: { type: BiquadFilterType; freq: number; q: number; gain: number } }> = {
+  home: { spb: 60 / 92, amb: { type: "lowpass", freq: 260, q: 0.4, gain: 0.08 } },
+  title: { spb: 60 / 84 },
+  street: { spb: 60 / 168, amb: { type: "lowpass", freq: 500, q: 0.4, gain: 0.22 } },
+  afterlife: { spb: 60 / 76, amb: { type: "bandpass", freq: 700, q: 0.6, gain: 0.18 } },
+  market: { spb: 60 / 200, amb: { type: "lowpass", freq: 650, q: 0.5, gain: 0.24 } },
+  plaza: { spb: 60 / 116, amb: { type: "lowpass", freq: 520, q: 0.4, gain: 0.2 } },
+  garden: { spb: 60 / 72, amb: { type: "bandpass", freq: 2400, q: 0.3, gain: 0.07 } },
+  bridges: { spb: 60 / 96, amb: { type: "bandpass", freq: 420, q: 0.7, gain: 0.2 } },
+  archive: { spb: 60 / 50, amb: { type: "lowpass", freq: 180, q: 0.5, gain: 0.12 } },
+};
+
+/** Celestina's motif in MIDI (notes 1..7 → G3 A3 B3 D4 E4 G4 A4). */
+const NOTE_MIDI = [0, 55, 57, 59, 62, 64, 67, 69];
+const motif = (ns: number[]) => ns.map((n) => (n > 0 ? NOTE_MIDI[n] : -1));
 
 const midi = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -153,7 +170,46 @@ export class AudioEngine {
       g.gain.linearRampToValueAtTime(0, when + dur);
       return;
     }
-    // bell / music box: additive partials with exponential decay
+    if (timbre === "brass") {
+      // sawtooth through a filter that opens with the attack: a soft, round horn
+      const f = c.createBiquadFilter();
+      f.type = "lowpass";
+      f.Q.value = 2;
+      f.frequency.setValueAtTime(freq * 1.2, when);
+      f.frequency.linearRampToValueAtTime(freq * 5, when + 0.06);
+      f.frequency.exponentialRampToValueAtTime(freq * 2.2, when + Math.max(0.12, dur));
+      f.connect(g);
+      for (const det of [-4, 5]) {
+        const o = c.createOscillator();
+        o.type = "sawtooth";
+        o.frequency.value = freq;
+        o.detune.value = det;
+        o.connect(f);
+        o.start(when);
+        o.stop(when + dur + 0.12);
+      }
+      g.gain.setValueAtTime(0, when);
+      g.gain.linearRampToValueAtTime(gain * 0.3, when + 0.04);
+      g.gain.setValueAtTime(gain * 0.26, when + Math.max(0.05, dur - 0.06));
+      g.gain.linearRampToValueAtTime(0, when + dur + 0.1);
+      return;
+    }
+    // bell / music box / marimba: additive partials with exponential decay
+    if (timbre === "marimba") {
+      [1, 4.0].forEach((p, i) => {
+        const o = c.createOscillator();
+        o.type = "sine";
+        o.frequency.value = freq * p;
+        const pg = c.createGain();
+        pg.gain.setValueAtTime(0, when);
+        pg.gain.linearRampToValueAtTime(gain * (i ? 0.12 : 0.55), when + 0.004);
+        pg.gain.exponentialRampToValueAtTime(0.0001, when + (i ? 0.12 : 0.55));
+        o.connect(pg).connect(g);
+        o.start(when);
+        o.stop(when + 0.6);
+      });
+      return;
+    }
     const partials = timbre === "bell" ? [1, 2.0, 2.76, 5.4] : [1, 3.0];
     const decay = timbre === "bell" ? 2.8 : 0.9;
     partials.forEach((p, i) => {
@@ -170,11 +226,11 @@ export class AudioEngine {
     });
   }
 
-  /** Play one of the five guitarrita notes (or another timbre's version of it). */
+  /** Play one of the guitarrita's notes (or another timbre's version of it). */
   note(n: number, timbre: Timbre = "guitar", gain = 0.5): void {
     if (!this.ctx) return;
     const base = NOTE_FREQS[n] ?? 220;
-    const freq = timbre === "musicbox" ? base * 4 : timbre === "bell" ? base * 2 : base;
+    const freq = timbre === "musicbox" ? base * 4 : timbre === "bell" || timbre === "marimba" ? base * 2 : base;
     this.voice(timbre, freq, this.ctx.currentTime + 0.01, gain, this.sfx, 0.45);
     if (timbre === "guitar") this.voice("guitar", freq * 2, this.ctx.currentTime + 0.012, gain * 0.25, this.sfx);
   }
@@ -213,7 +269,7 @@ export class AudioEngine {
     o.stop(when + dur + 0.05);
   }
 
-  sfxPlay(kind: "pickup" | "memory" | "ui" | "step" | "jump" | "land" | "door" | "magic" | "success" | "error" | "open" | "talk"): void {
+  sfxPlay(kind: "pickup" | "memory" | "ui" | "step" | "jump" | "land" | "door" | "magic" | "success" | "error" | "open" | "talk" | "lift" | "crank" | "trust" | "card" | "offkey"): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime + 0.005;
     const v = 1 + (Math.random() - 0.5) * 0.16;
@@ -257,6 +313,24 @@ export class AudioEngine {
         this.tone(t, 330, 300, 0.18, 0.12, "triangle");
         this.tone(t + 0.15, 262, 240, 0.25, 0.12, "triangle");
         break;
+      case "lift":
+        this.noise(t, 1.4, 0.1, 180, 420, "bandpass");
+        [0, 7, 12].forEach((s2, i) => this.voice("bell", midi(67 + s2), t + i * 0.2, 0.18, this.sfx));
+        break;
+      case "crank":
+        for (let i = 0; i < 6; i++) this.noise(t + i * 0.09, 0.05, 0.14, 1800, 900, "bandpass");
+        this.tone(t + 0.5, 90, 60, 0.4, 0.25, "triangle");
+        break;
+      case "trust":
+        this.voice("marimba", midi(72), t, 0.3, this.sfx);
+        this.voice("marimba", midi(79), t + 0.1, 0.25, this.sfx);
+        break;
+      case "card":
+        this.noise(t, 0.08, 0.12, 3000, 1200, "bandpass");
+        break;
+      case "offkey":
+        this.tone(t, 300, 285, 0.12, 0.06, "triangle");
+        break;
       case "open":
         [0, 7, 12, 16, 19, 24].forEach((s, i) => this.voice("bell", midi(55 + s), t + i * 0.22, 0.35, this.sfx));
         break;
@@ -277,16 +351,17 @@ export class AudioEngine {
     // ambience bed per track
     this.ambSource?.stop();
     this.ambSource = null;
-    if (track === "none" || track === "title") return;
+    const amb = track === "none" ? undefined : TRACKS[track].amb;
+    if (!amb) return;
     const s = c.createBufferSource();
     s.buffer = this.noiseBuf;
     s.loop = true;
     const f = c.createBiquadFilter();
-    f.type = track === "afterlife" ? "bandpass" : "lowpass";
-    f.frequency.value = track === "street" ? 500 : track === "afterlife" ? 700 : 260;
-    f.Q.value = track === "afterlife" ? 0.6 : 0.4;
+    f.type = amb.type;
+    f.frequency.value = amb.freq;
+    f.Q.value = amb.q;
     const g = c.createGain();
-    g.gain.value = track === "street" ? 0.22 : track === "afterlife" ? 0.18 : 0.08;
+    g.gain.value = amb.gain;
     s.connect(f).connect(g).connect(this.amb);
     s.start();
     this.ambSource = s;
@@ -297,8 +372,8 @@ export class AudioEngine {
   private schedule(): void {
     const c = this.ctx;
     if (!c || this.track === "none") return;
-    if (this.ambFilter && this.track === "afterlife") this.ambFilter.frequency.value = 600 + Math.sin(c.currentTime * 0.3) * 250;
-    const spb = this.track === "street" ? 60 / 168 : this.track === "afterlife" ? 60 / 76 : this.track === "title" ? 60 / 84 : 60 / 92;
+    if (this.ambFilter && (this.track === "afterlife" || this.track === "bridges")) this.ambFilter.frequency.value = (this.track === "bridges" ? 380 : 600) + Math.sin(c.currentTime * 0.3) * 250;
+    const spb = TRACKS[this.track].spb;
     while (this.nextBeat < c.currentTime + 0.25) {
       this.playBeat(this.beat, this.nextBeat, spb);
       this.nextBeat += spb;
@@ -308,6 +383,10 @@ export class AudioEngine {
 
   private playBeat(b: number, t: number, spb: number): void {
     const m = this.music;
+    if (this.track === "market" || this.track === "plaza" || this.track === "garden" || this.track === "bridges" || this.track === "archive") {
+      this.playDistrict(b, t, spb);
+      return;
+    }
     // chord progressions (roots in midi), one chord per bar
     if (this.track === "street") {
       // lively 3/4 son: bass on 1, strum on 2 and 3; accordion melody over it
@@ -347,6 +426,70 @@ export class AudioEngine {
       const mel = [79, -1, 76, 74, -1, 76, 72, -1, 71, 74, -1, -1];
       const note = mel[b % mel.length];
       if (note > 0) this.voice("musicbox", midi(note), t, 0.16, m);
+    }
+  }
+
+  /** Bars of the City districts, each built on Celestina's motif. Set by scenes as the story advances. */
+  variation = 0;
+
+  private playDistrict(b: number, t: number, spb: number): void {
+    const m = this.music;
+    const v = this.variation;
+    if (this.track === "market") {
+      // bustling 6/8: marimba arpeggios, guitar bass, the luthier's tuning on top once Lucho remembers it
+      const prog = [43, 48, 50, 43, 40, 45, 50, 43];
+      const bar = Math.floor(b / 6) % prog.length;
+      const root = prog[bar];
+      const pos = b % 6;
+      if (pos === 0 || pos === 3) this.voice("guitar", midi(root - 12 + (pos === 3 ? 7 : 0)), t, 0.4, m);
+      const arp = [12, 16, 19, 24, 19, 16];
+      this.voice("marimba", midi(root + arp[pos]), t, pos === 0 ? 0.22 : 0.13, m);
+      const mel = motif(v >= 1 ? [5, 4, 3, 4, 5, 6, 0, 0, 6, 5, 4, 3] : [3, 0, 2, 1, 0, 2, 3, 0, 0, 0, 0, 0]);
+      const note = mel[b % 12];
+      if (note > 0 && Math.floor(b / 12) % 2 === 1) this.voice("accordion", midi(note + 12), t, 0.16, m, spb * 2.6);
+    } else if (this.track === "plaza") {
+      // brass-band two-step: tuba on 1, guitar chop on 2, trumpet answer when Chela is back
+      const prog = [43, 50, 43, 48, 43, 50, 48, 43];
+      const bar = Math.floor(b / 2) % prog.length;
+      const root = prog[bar];
+      if (b % 2 === 0) this.voice("brass", midi(root - 12), t, 0.5, m, spb * 0.8);
+      else [0, 4, 7].forEach((s2, i) => this.voice("guitar", midi(root + 12 + s2), t + i * 0.01, 0.12, m));
+      this.voice("marimba", midi(root + 24 + (b % 4 === 3 ? 7 : 4)), t + spb / 2, 0.05, m);
+      const mel = motif(v >= 2 ? [6, 5, 4, 5, 6, 7, 0, 0] : [3, 2, 1, 2, 3, 0, 0, 0]);
+      const note = mel[b % 8];
+      if (note > 0 && Math.floor(b / 8) % 2 === 1) this.voice("brass", midi(note + 12), t, 0.22, m, spb * 0.9);
+    } else if (this.track === "garden") {
+      // slow moonlit waltz on music box; the garden waltz blooms once Rosalba remembers
+      const prog = [48, 43, 45, 50];
+      const bar = Math.floor(b / 3) % prog.length;
+      const root = prog[bar];
+      const pos = b % 3;
+      if (pos === 0) this.voice("guitar", midi(root - 12), t, 0.28, m);
+      else this.voice("bell", midi(root + 12 + (pos === 1 ? 4 : 7)), t, 0.05, m);
+      if (pos === 0 && bar % 2 === 0) this.voice("accordion", midi(root), t, 0.04, m, spb * 5.8);
+      const mel = motif(v >= 3 ? [3, 0, 4, 5, 0, 4, 3, 0, 1, 0, 0, 0] : [3, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0]);
+      const note = mel[b % 12];
+      if (note > 0) this.voice("musicbox", midi(note + 12), t, 0.14, m);
+    } else if (this.track === "bridges") {
+      // airy 4/4: a plucked ostinato that climbs like the lifts, bells far away
+      const prog = [52, 48, 55, 50];
+      const bar = Math.floor(b / 4) % prog.length;
+      const root = prog[bar];
+      const osti = [0, 7, 12, 7, 14, 7, 12, 7];
+      this.voice("guitar", midi(root + osti[(b * 2) % 8]), t, 0.13, m);
+      this.voice("guitar", midi(root + osti[(b * 2 + 1) % 8]), t + spb / 2, 0.09, m);
+      if (b % 4 === 0) this.voice("guitar", midi(root - 12), t, 0.3, m);
+      if (b % 8 === 6) this.voice("bell", midi(NOTE_MIDI[1 + ((b >> 3) % 5)] + 24), t, 0.1, m);
+    } else if (this.track === "archive") {
+      // hush: low drones, a clock, and the motif drifting in fragments
+      if (b % 8 === 0) {
+        this.voice("accordion", midi(43), t, 0.05, m, spb * 7.6);
+        this.voice("accordion", midi(50), t, 0.035, m, spb * 7.6);
+      }
+      this.noise(t, 0.03, 0.03, 3200, 2400, "bandpass", m);
+      const mel = motif([3, 0, 2, 0, 1, 0, 0, 0, 2, 0, 3, 0, 0, 0, 0, 0]);
+      const note = mel[b % 16];
+      if (note > 0 && Math.floor(b / 16) % 2 === 0) this.voice("musicbox", midi(note + 12), t, 0.1, m);
     }
   }
 

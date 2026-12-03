@@ -106,3 +106,21 @@ export function drum(): THREE.Group {
   g.add(shell, head, band);
   return g;
 }
+
+/** Lucho's repair: two extra strings (in the new notes' colours) and two bone pegs. Idempotent. */
+export function addGuitarStrings(g: THREE.Group): void {
+  if (g.getObjectByName("seven_strings")) return;
+  const extra = new THREE.Group();
+  extra.name = "seven_strings";
+  const cols = [0x7ef0e0, 0xff6f61];
+  cols.forEach((c, i) => {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.66, 0.003), new THREE.MeshBasicMaterial({ color: c }));
+    s.position.set(-0.024 + i * 0.048, 0.27, 0.06);
+    extra.add(s);
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 6), mat(0xf4e7ce));
+    peg.rotation.z = Math.PI / 2;
+    peg.position.set(i ? 0.05 : -0.05, 0.64, 0.015);
+    extra.add(peg);
+  });
+  g.add(extra);
+}

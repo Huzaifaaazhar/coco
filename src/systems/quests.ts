@@ -8,6 +8,8 @@ export interface Objective {
   done: Condition;
   /** Optional objectives never block the quest's progress. */
   optional?: boolean;
+  /** Where to go: drives the HUD compass (and, in another district, the exit to take). */
+  where?: { scene: string; pos?: [number, number, number]; label: string };
 }
 
 export interface Quest {
@@ -17,6 +19,8 @@ export interface Quest {
   /** Quest becomes active when this holds. */
   start: Condition;
   objectives: Objective[];
+  /** The district this quest belongs to: shown first while the player is there. */
+  scene?: string;
 }
 
 export interface QuestStatus {
@@ -35,8 +39,17 @@ export function questStatus(quest: Quest, state: GameState): QuestStatus {
   return { quest, active, complete: active && current === null, current, doneIds };
 }
 
-/** The quest whose objective the HUD should show: the first active, incomplete one. */
-export function currentQuest(quests: Quest[], state: GameState): QuestStatus | null {
+/**
+ * The quest whose objective the HUD should show: the first active, incomplete
+ * one — preferring a quest that belongs to the district the player is in, so
+ * the objective always matches what is around them.
+ */
+export function currentQuest(quests: Quest[], state: GameState, scene?: string): QuestStatus | null {
+  if (scene) {
+    const live = quests.map((q) => questStatus(q, state)).filter((s) => s.active && !s.complete);
+    const here = live.find((s) => s.current?.where?.scene === scene) ?? live.find((s) => s.quest.scene === scene);
+    if (here) return here;
+  }
   for (const q of quests) {
     const s = questStatus(q, state);
     if (s.active && !s.complete) return s;
