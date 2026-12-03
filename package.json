@@ -1,0 +1,25 @@
+{
+  "name": "songs-beyond-the-marigold-bridge",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A third-person 3D narrative adventure about family, music and memory.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e/playthrough.mjs",
+    "assets:characters": "python tools/blender/build_characters.py"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  }
+}
