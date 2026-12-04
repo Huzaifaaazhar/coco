@@ -113,7 +113,7 @@ def nico():
     # --- hair tile + head -------------------------------------------------
     hair_t = A.alloc(512, 256, 0.04, rough=0.45)
     hr.paint_hair(hair_t, hex_rgb("#2A1810"), light=hex_rgb("#8C5E3C"), seed=3)
-    cb.build_head(lambda t: paint_skin(cb, t, "#B47552", "#D27A62", freckles=26, seed=5), hair_uv=hair_t.uv(0.5, 0.3))
+    cb.build_head(lambda t: paint_skin(cb, t, "#B47552", "#D27A62", freckles=26, seed=5, lid_shadow=0.08), hair_uv=hair_t.uv(0.5, 0.3))
 
     # --- body form + costume tiles ---------------------------------------
     cb.build_body(faces=3400)

@@ -500,6 +500,7 @@ export class Game {
     const s = SCENES[id](this.ctx);
     this.current = s;
     s.scene.add(this.player.root, this.markerGroup, this.fxGroup, this.faceLight);
+    this.renderer.applyMaterialDetail(s.scene);
     const spawn = s.spawns[spawnId] ?? Object.values(s.spawns)[0];
     const p = pos ?? spawn.pos;
     const y = yaw ?? spawn.yaw;
@@ -1599,7 +1600,10 @@ export class Game {
     this.settings = s;
     this.input.bindings = s.bindings;
     this.audio.setVolumes(s.masterVolume, s.musicVolume, s.sfxVolume);
-    if (this.renderer.quality !== s.quality) this.renderer.applyQuality(s.quality);
+    if (this.renderer.quality !== s.quality) {
+      this.renderer.applyQuality(s.quality);
+      if (this.current) this.renderer.applyMaterialDetail(this.current.scene);
+    }
     if (this.current) this.renderer.setBloom(this.current.env.bloom, 0.85);
     this.dialogue.speed = s.textSpeed;
     document.documentElement.style.setProperty("--ui-scale", String(s.uiScale));
@@ -1661,6 +1665,8 @@ export class Game {
       learn: (id: string) => this.state.learn(id),
       nearbyTargets: () => this.nearbyTargets().map((t) => t.id),
       waypoint: () => (document.getElementById("waypoint")?.hidden ? null : (document.getElementById("waypoint")?.textContent ?? null)),
+      scene3d: () => this.current?.scene,
+      renderer3d: () => this.renderer,
       renderInfo: () => ({ ...this.renderer.renderer.info.render, programs: this.renderer.renderer.info.programs?.length ?? 0 }),
       story: () => ({ active: this.story.active, page: this.story.page, choosing: this.story.choosing }),
       storyNext: () => this.story.next(),

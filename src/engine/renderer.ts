@@ -74,7 +74,8 @@ export class Renderer {
 
   applyQuality(q: Quality): void {
     this.quality = q;
-    this.dprMax = Math.min(window.devicePixelRatio || 1, q === "high" ? 2 : q === "medium" ? 1.5 : 1);
+    // low is for weak GPUs: render at 80% and let the upscale soften it
+    this.dprMax = q === "low" ? 0.8 : Math.min(window.devicePixelRatio || 1, q === "high" ? 2 : 1.5);
     this.dprScale = 1;
     this.renderer.setPixelRatio(this.dprMax);
     this.renderer.shadowMap.enabled = q !== "low";
@@ -95,6 +96,30 @@ export class Renderer {
       this.composer.addPass(this.grade);
     }
     this.resize();
+  }
+
+  /**
+   * Low quality drops normal maps (surface relief, cloth weave): at 80% resolution
+   * they barely read, and they are the most expensive texture lookups per pixel.
+   * Higher presets put them back. Safe to call repeatedly.
+   */
+  applyMaterialDetail(root: THREE.Object3D): void {
+    const low = this.quality === "low";
+    root.traverse((o) => {
+      const mats = (o as THREE.Mesh).material;
+      if (!mats) return;
+      for (const m of Array.isArray(mats) ? mats : [mats]) {
+        const sm = m as THREE.MeshStandardMaterial;
+        if (low && sm.normalMap) {
+          sm.userData.normalMap = sm.normalMap;
+          sm.normalMap = null;
+          sm.needsUpdate = true;
+        } else if (!low && !sm.normalMap && sm.userData.normalMap) {
+          sm.normalMap = sm.userData.normalMap;
+          sm.needsUpdate = true;
+        }
+      }
+    });
   }
 
   /** Feed the real (unclamped) frame time; adjusts the pixel ratio between 60% and 100% of the quality's maximum. */
