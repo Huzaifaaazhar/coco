@@ -1638,6 +1638,9 @@ export class Game {
         const n = this.current?.npcs.find((x) => x.id === id);
         return n ? { x: n.position.x, y: n.position.y, z: n.position.z, visible: n.root.visible } : null;
       },
+      audioLevels: () => this.audio.levels,
+      captions: () => [...document.querySelectorAll("#captions .caption")].map((c) => c.textContent),
+      objective: () => document.getElementById("objective")?.innerText ?? "",
       trustSet: (who: string, v: number) => this.state.changeTrust(who, v - this.state.trust(who), "test"),
     };
   }

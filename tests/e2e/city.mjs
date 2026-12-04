@@ -132,6 +132,8 @@ try {
   await page.goto(`${h.base}/?quality=${process.env.QUALITY ?? "low"}&e2e=1`);
   await waitFor(() => window.__SBMB && window.__SBMB.mode() === "title", "title screen", 120000);
   await page.click('[data-test="new-game"]');
+  await waitFor(() => window.__SBMB.story().active, "opening storybook");
+  await page.click('[data-test="story-skip"]');
   await waitFor(() => window.__SBMB.mode() === "playing", "new game");
   await page.evaluate(() => {
     const g = window.__SBMB;

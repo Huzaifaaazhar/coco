@@ -1,4 +1,4 @@
-# Songs Beyond the Marigold Bridge — Parts One and Two
+# Songs Beyond the Marigold Bridge
 
 A third-person 3D narrative adventure about family, music and memory. Nico
 Altamar, a young guitarist, goes looking for the lost song of his
@@ -10,6 +10,14 @@ In Part Two he rides a petal gondola into the City of the Remembered. Five
 connected districts each hold someone stuck on a memory, a promise or an
 unfinished song. Helping them earns the three Seals of Remembrance that open
 the Archive of the Forgotten, where Celestina's songbook is fading.
+
+In Part Three he steps through the Archive's last door into the Quiet Quarter,
+a pale street where a family's grief was asked to stay silent. There he meets
+Celestina, who wrote the song, and her daughter Amalia, who tore out its last
+page. Waking three stopped memories shows how one tune passed through three
+generations: a question, an answer and a lullaby. Nico then decides what to
+do with the page, and returns across the bridge at dawn. There are five
+endings, and none is simply "good" or "bad".
 
 The story, characters, music and art are all original. Nothing here comes from
 any film: no character designs, sets, costumes, scenes, frames, audio or
@@ -24,7 +32,7 @@ models.
 | ![The Arco Viejo awakens](docs/images/arch.jpg) | ![The Marigold Bridge](docs/images/bridge.jpg) |
 | ![The Petal Landing](docs/images/landing.jpg) | ![The Bell Gate opens](docs/images/gate.jpg) |
 
-*Screenshots from the automated playthrough (software-rendered, low preset).*
+*Screenshots from the automated playthroughs (software-rendered, low preset).*
 
 ![Part Two characters rendered in Blender](docs/images/character_lineup_city.png)
 
@@ -33,6 +41,13 @@ models.
 | ![Mercado de los Ecos](docs/images/market.jpg) | ![Lucho's memory](docs/images/memory_vision.jpg) |
 | ![Plaza del Compás rhythm challenge](docs/images/rhythm.jpg) | ![Barrio de los Puentes](docs/images/bridges.jpg) |
 | ![Jardín de las Ofrendas memory loom](docs/images/loom.jpg) | ![Archivo del Olvido](docs/images/archive.jpg) |
+
+![Part Three family rendered in Blender](docs/images/character_lineup_family.png)
+
+| | |
+| --- | --- |
+| ![The Quiet Quarter](docs/images/quiet.jpg) | ![The clock tower roof](docs/images/tower.jpg) |
+| ![Sing It Whole](docs/images/ending.jpg) | ![The endings gallery](docs/images/gallery.jpg) |
 
 ## Running it
 
@@ -43,13 +58,14 @@ npm run build        # type-check and build the production bundle into dist/
 npm test             # unit tests for the game systems (vitest)
 npm run test:e2e     # automated browser playthrough of all of Part One (Playwright)
 npm run test:e2e:city  # automated browser playthrough of all of Part Two
+npm run test:e2e:finale  # Part Three, all five endings, settings, saves, restart
 ```
 
-Both playthroughs build the game, serve the production bundle and play it in
+The playthroughs build the game, serve the production bundle and play it in
 headless Chromium with the keyboard (and, in Part Two, a simulated gamepad).
 They jump the rooftop, chimney, gazebo and lily-pad routes, play every
-melody, fail and retry puzzles, and check save/continue. Both also require
-zero console errors. They load Playwright from the environment (it is not a
+melody, fail and retry puzzles, and check save/continue. All of them also
+require zero console errors. They load Playwright from the environment (it is not a
 project dependency) and write screenshots to `tests/e2e/output/`. Latest runs:
 **Part One 30/30, Part Two 87/87** checks passed.
 
@@ -138,8 +154,57 @@ dialogue choices: D-pad moves, A selects, B goes back.
      memory jars). **Archivist Severo** wants three seals. Play each
      variation at its lectern, weave Celestina's night on the archive loom
      and play her whole motif (3-2-1-2-3-6-7-6) at the last door. The last
-     page of her songbook has been taken to the Quiet Quarter, which is the
-     hook for Part Three.
+     page of her songbook has been taken to the Quiet Quarter.
+
+5. **El Barrio Silencioso, the Quiet Quarter** (Part Three). Beyond the open
+   last door is a pale street under a white sky, where everything has lost
+   its colour. Colour returns district by district as the street remembers.
+   - **Celestina** waits at the gate, going grey from the edges in: the family
+     kept her tune but lost her words.
+   - **Amalia**, her daughter and Abuela Inés's mother, lives at the bottom of
+     the hill. She tore the last page out of the songbook and asked the City
+     to keep it quiet.
+   - Three stopped things wake to the songs Nico already knows:
+     - the **window seat** (Celestina's Phrase);
+     - the **cradle** at the end of a laundry-yard maze (the Garden Waltz);
+     - the **clock** on top of a tower with a spiral stair (Celestina's whole
+       motif).
+   - Each one shows a memory from 1929, 1945 and 1950. Laid out in order on
+     Amalia's sewing table, they explain the torn page. It is a misunderstood
+     goodbye, not a crime.
+   - **Optional:** making peace between mother and daughter takes something
+     beyond the main path. Any one of these is enough:
+     - play Amalia's own lullaby back to her;
+     - give her the letter from the Archive roof;
+     - have Archivist Severo (if he came along) speak for her.
+   - Celestina then teaches the **whole song**, twelve notes:
+     3-2-1-2-3-6-7-6-5-3-2-1. Next comes **the final choice** about the page.
+
+6. **Dawn.** The veil on the Petal Landing turns gold and Nico walks back over
+   the marigold bridge. The street is waking up. Depending on the choice,
+   he plays the whole song either at the ofrenda for Abuela Inés, or at the
+   fountain for the whole street, which Don Teo gathers.
+
+### Endings
+
+The ending depends on the final choice and on whether Amalia and Celestina
+made peace. The epilogue then reflects the rest of the game: Lucho, Chela
+and Ruperto, Rosalba, Pita's letters, Doña Quica, Severo, and how many
+family memories were recovered.
+
+| Ending | How | Tone |
+| --- | --- | --- |
+| **Sing It Whole** | Reconciled, and the words go home to Abuela | The goodbye turns out to be an answer |
+| **A Song for the Whole Street** | Reconciled, and the page is shared with everyone | A family song, given away, comes back larger |
+| **New Words** | Reconciled, and the page stays with mother and daughter; Nico writes his own | Each generation answers in its own words |
+| **Sung Without Her** | Not reconciled, and Nico takes the page anyway | The song comes home; not everyone comes with it |
+| **The Unfinished Song** | Not reconciled, and the page is left with Amalia | Patience; a door left open |
+
+A checkpoint is written just before the final choice. **Return to the Final
+Choice** on the title screen, or **Return to the final choice** after an
+ending, lets you try another choice without replaying the game. Endings found
+are kept in a profile that survives *New Game*, and the title's **Endings**
+gallery shows each one, with a hint for any still locked.
 
 **Relationships.** Choices change trust with each character, from -3 to +3.
 Every change is shown as it happens, with its reason ("You doubted her"). The
@@ -162,9 +227,50 @@ feedback on mistakes and a recovery path:
   over next time you talk.
 - Optional puzzles (letters, veil, skylight) never block the story.
 
+**Journal and objectives.** The HUD shows the current main objective, how
+many optional tasks remain, and a compass to the target. The journal (Tab)
+has these tabs:
+
+- *Objectives*: the main story and optional tasks.
+- *Stories*: each character's arc, as far as you've seen it.
+- *Memories*: with a count recovered.
+- *Songs*.
+- *Keepsakes*.
+- *People*: trust and the reasons for it.
+- *Map*.
+
+The pause menu shows the chapter, the objective and the time played.
+
+**Settings and accessibility.**
+
+- Sound: master, music and effects volume, plus optional captions for
+  sounds and music changes.
+- Reading: text speed (including instant), text size independent of
+  interface size, a readable font, and high-contrast panels.
+- Camera and motion: mouse sensitivity, invert Y, and reduced motion (no
+  camera bob or shake, slower petals, no UI animation).
+- Graphics: a quality preset.
+- Everything is remappable for keyboard, and the game is fully playable on a
+  gamepad, menus included.
+
+The opening storybook and the ending sequences are skippable (Esc) and
+advance with interact or a click.
+
 The game saves automatically: on every scene change, a couple of seconds
 after any story change, and when the page closes. You can also save from the
-pause menu, and use *Continue* on the title screen.
+pause menu, and use *Continue* on the title screen. Saves are versioned
+and validated field by field: ids, positions, trust and settings are all
+range-checked. Each write goes through a temp key and keeps a backup. If the
+main save is damaged, the backup is loaded, the player is told, and the bad
+data is set aside under `sbmb.save.corrupt` instead of being deleted. Blocked
+storage (private mode) falls back to memory without crashing.
+
+**Performance.** Static meshes are merged per material and shadows are
+limited to key casters. Materials are shared through a cache. Only the four
+characters needed for the first scene load at boot; the rest stream in the
+background. On desktop the renderer adapts its resolution, scaling the pixel
+ratio between 60 % and 100 % to hold the frame rate. Three quality presets
+change shadows, bloom and particle counts.
 
 ## How it is built
 
@@ -204,20 +310,24 @@ src/
     melody.ts           note buffer + call-and-response lesson
     rhythm.ts           play-along judging (perfect/good/miss/wrong, tempo)
     arrangement.ts      memory-fragment ordering with locking checks and hints
-    save.ts             versioned, validated save files with backup and migration
+    save.ts             versioned, validated save files with backup, recovery,
+                        migration and the final-choice checkpoint
+    endings.ts          the five endings, epilogue, and the cross-save profile
   data/                 items, melodies, quests and every dialogue script
   engine/               renderer + post FX, camera rig, AABB/ramp physics,
                         procedural textures, environment kit, sky, audio synth
   actors/               Character (glTF + animation mixer), Player, Npc, props
-  scenes/               home.ts, street.ts, afterlife.ts (Part One);
-                        market, plaza, garden, bridges, archive (Part Two),
+  scenes/               home.ts, street.ts, afterlife.ts (Part One, plus
+                        their dawn variants); market, plaza, garden, bridges,
+                        archive (Part Two); quiet.ts (Part Three);
                         cityKit.ts (district kit: arches, signposts, lifts…)
-  ui/                   HUD, dialogue box, journal, menus/settings, styles
+  ui/                   HUD, dialogue box, journal, menus/settings, the
+                        storybook (opening and endings), styles
   game.ts               orchestration: scene loading, interaction, dialogue,
                         music mode, lessons, cinematics, autosave, debug API
 tests/unit/             vitest: state, dialogue, quests, melodies, saves, input,
                         trust, rhythm, looms, map routes, gamepad, data integrity
-tests/e2e/              Playwright playthroughs (Part One, Part Two) + screenshots
+tests/e2e/              Playwright playthroughs (Parts One, Two, Three) + screenshots
 tools/blender/          character modelling / rigging / animation pipeline
 ```
 
@@ -237,14 +347,18 @@ five-note question (3-2-1-2-3). The district tracks are:
 - the plaza's brass two-step;
 - the garden's music-box waltz;
 - the bridges' plucked ostinato;
-- the archive's drones and clock.
+- the archive's drones and clock;
+- the Quiet Quarter's near-silence, which fills in as things wake;
+- a dawn theme, and a finale.
 
 Each one gains its variation once the matching memory is restored.
 
-## What remains for Part Three
+## Known limitations
 
-- The Quiet Quarter beyond the Archive's last door, Celestina's last page,
-  and the way home across the bridge.
-- Touch controls.
-- Character faces are painted, with no blend-shape lip sync.
-- Spoken dialogue and a fully composed soundtrack.
+- There are no touch controls; you need a keyboard and mouse, or a gamepad.
+- Character faces are painted, with no blend-shape lip sync. Dialogue is text
+  only, with no voice acting.
+- The music is a live synthesiser score, not a recorded soundtrack.
+- The automated tests use software rendering (SwiftShader). The frame rate
+  there says nothing about real hardware, so performance was checked by draw
+  calls and render info, not by FPS.

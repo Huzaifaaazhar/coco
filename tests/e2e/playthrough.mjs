@@ -193,6 +193,17 @@ try {
   pass("boot", "title screen shown");
 
   await page.click('[data-test="new-game"]');
+  // the opening storybook: read every page with Next
+  await waitFor(() => window.__SBMB.story().active, "opening storybook");
+  await wait(600);
+  await shot("01b_opening");
+  let pages = 0;
+  while ((await page.evaluate(() => window.__SBMB.story().active && window.__SBMB.mode() === "story")) && pages < 10) {
+    await page.click('[data-test="story-next"]');
+    pages++;
+    await wait(250);
+  }
+  expect(pages === 5, "the opening sequence reads through page by page", `${pages} pages`);
   await waitFor(() => window.__SBMB.mode() === "playing" && window.__SBMB.scene() === "home", "home scene");
   await wait(1200);
   await shot("02_home_start");

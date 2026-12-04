@@ -80,6 +80,11 @@ export class AudioEngine {
     if (this.track !== "none") this.startTrack(this.track);
   }
 
+  /** The volume settings in effect (for tests). */
+  get levels(): { master: number; music: number; sfx: number } {
+    return { ...this.volumes };
+  }
+
   setVolumes(master: number, music: number, sfx: number): void {
     this.volumes = { master, music, sfx };
     this.applyVolumes();

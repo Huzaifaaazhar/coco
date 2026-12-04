@@ -255,11 +255,11 @@ export function buildQuiet(ctx: GameContext): GameScene {
   box(statics, 0.2, 0.7, 4, parapetM, cx - 1.9, top + 0.35, cz);
   box(statics, 4, 0.7, 0.2, parapetM, cx, top + 0.35, cz - 1.9);
   box(statics, 0.2, 0.7, 4, parapetM, cx + 1.9, top + 0.35, cz);
-  box(statics, 3.2, 0.7, 0.2, parapetM, cx + 0.4, top + 0.35, cz + 1.9);
+  box(statics, 2.9, 0.7, 0.2, parapetM, cx + 0.55, top + 0.35, cz + 1.9); // leaves a gap where the stair arrives
   world.box([cx - 2, top, cz - 2], [cx - 1.8, top + 1.4, cz + 2], { noCamera: true });
   world.box([cx - 2, top, cz - 2], [cx + 2, top + 1.4, cz - 1.8], { noCamera: true });
   world.box([cx + 1.8, top, cz - 2], [cx + 2, top + 1.4, cz + 2], { noCamera: true });
-  world.box([cx - 1.2, top, cz + 1.8], [cx + 2, top + 1.4, cz + 2], { noCamera: true });
+  world.box([cx - 0.9, top, cz + 1.8], [cx + 2, top + 1.4, cz + 2], { noCamera: true });
   // the stair that wraps around it, with a railing on the outside
   const stepM = tinted(0x7a4a2c, "tower");
   const railM = tinted(Palette.shadow, "tower", false);
@@ -574,8 +574,9 @@ export function buildQuiet(ctx: GameContext): GameScene {
 
   const hooks: Record<string, () => void> = {
     "amalia:understood": () => {
+      // No trust here on purpose: understanding her is the main path; making
+      // peace takes something extra (the letter, her lullaby, or Severo's word).
       ctx.audio.sfxPlay("memory");
-      st.changeTrust("amalia", 1, "You pieced her story together without judging her");
       ctx.cinematic(amalia.headPosition, 2.0, () => ctx.talk("amalia", amalia));
     },
     "amalia:walk": () => {
