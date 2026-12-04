@@ -7,7 +7,8 @@ import { batchStatic, box, cyl, flowerPot, glow, mat, plaster, sphere } from "..
 import { CollisionWorld } from "../engine/physics";
 import { portraitTexture, signTexture, tileTexture, woodTexture } from "../engine/textures";
 import { MELODIES } from "../data/melodies";
-import type { GameContext, GameScene, Interactable } from "./types";
+import { ENDINGS, resolveEnding } from "../systems/endings";
+import type { GameContext, GameScene, Interactable, MusicTarget } from "./types";
 import { disposeScene } from "./types";
 
 /**
@@ -15,9 +16,11 @@ import { disposeScene } from "./types";
  * Room: x ∈ [-6, 6], z ∈ [-4.5, 4.5], ceiling 3.6 m. Ofrenda on the north wall.
  */
 export function buildHome(ctx: GameContext): GameScene {
+  /** Coming home at dawn, after the Quiet Quarter. */
+  const dawn = ctx.state.has("final_choice_made");
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(Palette.twilightDeep);
-  scene.fog = new THREE.Fog(Palette.shadow, 14, 30);
+  scene.background = new THREE.Color(dawn ? 0x8a6a8a : Palette.twilightDeep);
+  scene.fog = new THREE.Fog(dawn ? 0x6a4a5a : Palette.shadow, 14, 30);
   const world = new CollisionWorld();
   const updatables: Updatable[] = [];
   const statics = new THREE.Group();
@@ -68,7 +71,7 @@ export function buildHome(ctx: GameContext): GameScene {
   box(statics, 1.3, 2.45, 0.12, mat(0xffffff, { map: woodTexture(), rough: 0.7 }), 4.1, 1.24, D - 0.06, { tile: 1 });
   sphere(statics, 0.06, mat(Palette.mustard, { metal: 0.7, rough: 0.3 }), 3.6, 1.2, D - 0.15);
   // window on the east wall: a glowing view of the street
-  const view = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.6), new THREE.MeshBasicMaterial({ map: streetViewTexture(), toneMapped: false }));
+  const view = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.6), new THREE.MeshBasicMaterial({ map: streetViewTexture(dawn), toneMapped: false }));
   view.position.set(W - 0.01, 1.85, -2.2);
   view.rotation.y = -Math.PI / 2;
   scene.add(view);
@@ -101,6 +104,8 @@ export function buildHome(ctx: GameContext): GameScene {
   ];
   for (const [x, y, z, bg, fig, v] of frames) photo(ofr, x, y, z, portraitTexture(bg, fig, v), 0.38);
   const celestinaFrame = photo(ofr, 0, 2.0, -4.15, portraitTexture(Palette.plaster, Palette.shadow, 7, true), 0.55, true);
+  // the frame that appears at the end, if Amalia came home too
+  const amaliaFrame = photo(scene, 0.62, 2.32, -4.2, portraitTexture(0xc3b2ee, Palette.shadow, 8), 0.36, true);
   // sugar-skull ornaments, bread, cups
   for (let i = 0; i < 6; i++) {
     const x = -1.6 + i * 0.64;
@@ -244,8 +249,8 @@ export function buildHome(ctx: GameContext): GameScene {
   cyl(scene, 0.01, 0.01, 1.0, mat(Palette.shadow), -1.6, 3.1, 0.8, 4);
 
   // ---------------------------------------------------------------- light
-  scene.add(new THREE.HemisphereLight(Palette.duskViolet, Palette.terracottaDark, 0.95));
-  const key = new THREE.DirectionalLight(Palette.candleHot, 1.6);
+  scene.add(dawn ? new THREE.HemisphereLight(0xffd8c0, Palette.terracottaDark, 1.15) : new THREE.HemisphereLight(Palette.duskViolet, Palette.terracottaDark, 0.95));
+  const key = new THREE.DirectionalLight(dawn ? 0xffd2a0 : Palette.candleHot, 1.6);
   key.position.set(3, 7, 4);
   key.target.position.set(-1, 0, -1);
   key.castShadow = true;
@@ -263,7 +268,7 @@ export function buildHome(ctx: GameContext): GameScene {
   const tableLight = new THREE.PointLight(Palette.candleHot, 6, 7, 1.6);
   tableLight.position.set(-1.6, 2.3, 0.8);
   scene.add(tableLight);
-  const windowLight = new THREE.PointLight(Palette.moon, 3, 7, 1.6);
+  const windowLight = new THREE.PointLight(dawn ? 0xffc88a : Palette.moon, dawn ? 7 : 3, 7, 1.6);
   windowLight.position.set(W - 1.0, 2.0, -2.2);
   scene.add(windowLight);
   updatables.push((_dt, t) => {
@@ -275,9 +280,15 @@ export function buildHome(ctx: GameContext): GameScene {
   updatables.push(motes.update);
 
   // ---------------------------------------------------------------- characters
-  const abuela = new Npc(ctx.assets.character("abuela_ines"), { id: "abuela", name: "Abuela Inés", position: new THREE.Vector3(2.5, 0, -2.5), yaw: -2.3 });
+  const abuelaAt = dawn ? new THREE.Vector3(1.9, 0, -1.9) : new THREE.Vector3(2.5, 0, -2.5);
+  const abuela = new Npc(ctx.assets.character("abuela_ines"), { id: "abuela", name: "Abuela Inés", position: abuelaAt, yaw: -2.3, base: dawn && !ctx.state.has("abuela_dawn_talked") ? "Sad" : "Idle" });
   scene.add(abuela.root);
-  world.boxAt(2.5, 0.8, -2.5, 0.7, 1.6, 0.7, { noCamera: true });
+  world.boxAt(abuelaAt.x, 0.8, abuelaAt.z, 0.7, 1.6, 0.7, { noCamera: true });
+  if (dawn) {
+    // the chair she sat up in all night, and her shawl
+    chair(statics, 2.5, -1.3, Math.PI * 0.8);
+    world.boxAt(2.5, 0.5, -1.3, 0.6, 1.0, 0.6, { noCamera: true });
+  }
 
   // ---------------------------------------------------------------- interactions
   const st = ctx.state;
@@ -287,11 +298,20 @@ export function buildHome(ctx: GameContext): GameScene {
   const refreshPortrait = () => {
     portraitMat.emissive.set(st.hasItem("memory_portrait") ? Palette.candle : 0x000000);
     portraitMat.emissiveIntensity = st.hasItem("memory_portrait") ? 0.25 : 0;
+    // once the song is sung whole, Celestina's portrait comes back; Amalia's appears beside it if she made peace
+    const done = st.has("game_complete");
+    if (done && !portraitMat.userData.restored) {
+      portraitMat.userData.restored = true;
+      portraitMat.map = portraitTexture(Palette.mustard, Palette.shadow, 7);
+      portraitMat.needsUpdate = true;
+    }
+    const ending = resolveEnding(st);
+    amaliaFrame.visible = done && !!ending && ENDINGS[ending].amaliaFrame;
   };
   refreshPortrait();
 
   const interactables: Interactable[] = [
-    { id: "abuela", position: abuela.position, radius: 2.3, label: "Talk to Abuela Inés", action: () => ctx.talk("abuela", abuela), marker: 2.05, npc: abuela },
+    { id: "abuela", position: abuela.position, radius: 2.3, label: "Talk to Abuela Inés", action: () => ctx.talk(dawn ? "abuela_dawn" : "abuela", abuela), marker: 2.05, npc: abuela },
     { id: "ofrenda", position: new THREE.Vector3(0, 0, -3.0), radius: 1.9, label: "Look at the ofrenda", action: () => ctx.talk("ofrenda"), marker: 2.6 },
     {
       id: "cabinet",
@@ -351,7 +371,26 @@ export function buildHome(ctx: GameContext): GameScene {
     "musicbox:play": playMusicBox,
     "musicbox:replay": playMusicBox,
     "door:street": () => ctx.goTo("street", "from_home"),
+    "ending:frames": () => refreshPortrait(),
   };
+  const musicTargets: MusicTarget[] = dawn
+    ? [
+        {
+          id: "ofrenda",
+          position: new THREE.Vector3(0, 0, -2.6),
+          radius: 3.2,
+          melody: "whole_song",
+          cond: { flag: "abuela_dawn_talked" },
+          solved: () => st.has("game_complete"),
+          onSolved: () => ctx.event("ending:play"),
+          onNotReady: () => ctx.hint("Abuela's dozing in her chair. Wake her gently — talk to her first."),
+        },
+      ]
+    : [];
+  const offFlag = st.events.on("flag", (e) => {
+    if (e.flag === "abuela_dawn_talked" && e.value) abuela.setBase("Idle");
+    if (e.flag === "game_complete") refreshPortrait();
+  });
   const offItem = st.events.on("itemAdded", (e) => {
     if (e.id === "guitarrita") guitarVisible();
     if (e.id === "memory_portrait") refreshPortrait();
@@ -364,16 +403,21 @@ export function buildHome(ctx: GameContext): GameScene {
     scene,
     world,
     interactables,
-    musicTargets: [],
+    musicTargets,
     triggers: [],
     npcs: [abuela],
     spawns: {
       start: { pos: new THREE.Vector3(1.2, 0, 1.6), yaw: -2.88 },
       from_street: { pos: new THREE.Vector3(4.1, 0, 3.2), yaw: Math.PI },
     },
-    env: { track: "home", camera: "interior", killY: -10, bloom: 0.5, exposure: 1.05 },
+    env: { track: dawn ? "dawn" : "home", camera: "interior", killY: -10, bloom: 0.5, exposure: dawn ? 1.12 : 1.05 },
     updatables,
     hooks,
+    hints: () => {
+      if (!dawn) return [];
+      if (!st.has("abuela_dawn_talked")) return ["Abuela Inés is asleep in her chair by the ofrenda. Talk to her."];
+      return [`Stand in front of the ofrenda, raise your guitarrita (<kbd>${ctx.key("instrument")}</kbd>) and play the whole song: 3 2 1 2 3 6 7 6 5 3 2 1.`];
+    },
     onEnter: () => {
       if (!st.has("intro_card")) {
         st.set("intro_card");
@@ -382,6 +426,7 @@ export function buildHome(ctx: GameContext): GameScene {
     },
     dispose: () => {
       offItem();
+      offFlag();
       disposeScene(scene);
     },
   };
@@ -477,12 +522,12 @@ function rugTexture(): THREE.Texture {
 }
 
 /** What Nico sees through the window: the glowing street. */
-function streetViewTexture(): THREE.Texture {
+function streetViewTexture(dawn = false): THREE.Texture {
   return canvasTex(256, 272, (g) => {
     const sky = g.createLinearGradient(0, 0, 0, 272);
-    sky.addColorStop(0, "#1B1F4A");
-    sky.addColorStop(0.6, "#3A2A6A");
-    sky.addColorStop(1, "#C8577A");
+    sky.addColorStop(0, dawn ? "#4A5A9A" : "#1B1F4A");
+    sky.addColorStop(0.6, dawn ? "#E8A0A0" : "#3A2A6A");
+    sky.addColorStop(1, dawn ? "#FFD08A" : "#C8577A");
     g.fillStyle = sky;
     g.fillRect(0, 0, 256, 272);
     const houses = ["#E36A7A", "#F2B134", "#3FB7B0", "#D99A6C", "#7E3FB0"];

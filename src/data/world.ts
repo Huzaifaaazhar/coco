@@ -23,6 +23,7 @@ export const PLACES: Record<string, Place> = {
   garden: { id: "garden", name: "Jardín de las Ofrendas", x: 36, y: 26, colour: "#8BE0B0", blurb: "A quiet garden of glowing offerings. Rosalba.", visited: "visited_garden" },
   bridges: { id: "bridges", name: "Barrio de los Puentes", x: 76, y: 28, colour: "#A070FF", blurb: "Bridges, bell-lifts and rooftops. Chela, Pita.", visited: "visited_bridges" },
   archive: { id: "archive", name: "Archivo del Olvido", x: 92, y: 10, colour: "#C9B48A", blurb: "Where forgotten memories are kept. Archivist Severo.", visited: "visited_archive" },
+  quiet: { id: "quiet", name: "Barrio Silencioso", x: 62, y: 8, colour: "#B8BCC8", blurb: "The Quiet Quarter, behind the Archive's last door. Celestina, Amalia.", visited: "visited_quiet" },
 };
 
 /** Two-way connections: [from, to, the exit's name as seen from `from`]. */
@@ -34,6 +35,7 @@ export const LINKS: [string, string, string, string][] = [
   ["market", "garden", "the north gate (Jardín)", "the south gate (Mercado)"],
   ["market", "bridges", "the stairway east-north (Puentes)", "the market stairway"],
   ["bridges", "archive", "the archive bridge (top level)", "the great door (Puentes)"],
+  ["archive", "quiet", "the last door", "the door frame (Archive)"],
 ];
 
 /** Name of the exit to take from `from` toward `to` (breadth-first over LINKS). */

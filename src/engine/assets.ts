@@ -17,6 +17,8 @@ export const CHARACTER_IDS = [
   "chela",
   "severo",
   "pita",
+  "celestina",
+  "amalia",
 ] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 

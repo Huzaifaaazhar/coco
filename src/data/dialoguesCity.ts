@@ -925,7 +925,11 @@ export const CITY_DIALOGUES: Record<string, DialogueScript> = {
       shut: { lines: [N("A tall door with no handle, at the very end of the Archive. Its keyhole is shaped like a guitar's soundhole. Cold air, and silence, leak around its edges.")] },
       ready: { lines: [N("The keyhole glows. Celestina's whole motif — 3 · 2 · 1 · 2 · 3 · 6 · 7 · 6 — should fit it exactly.")] },
       open: {
-        lines: [N("Through the open door: a pale, quiet city under a white sky. Somewhere in it, Celestina's last page. That journey is for Part Three.")],
+        lines: [N("Through the open door: a pale, quiet street under a white sky. Somewhere down it is Celestina's last page.")],
+        choices: [
+          { text: "Step through into the Quiet Quarter", effects: [{ event: "door:quiet" }] },
+          { text: "Not yet" },
+        ],
       },
     },
   },

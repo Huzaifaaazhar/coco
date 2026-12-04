@@ -1,5 +1,6 @@
 import type { DialogueScript } from "../systems/dialogue";
 import { CITY_DIALOGUES, CITY_SPEAKERS } from "./dialoguesCity";
+import { QUIET_DIALOGUES, QUIET_SPEAKERS } from "./dialoguesQuiet";
 
 /**
  * All dialogue in the game. Speakers are display names; the dialogue UI looks
@@ -14,6 +15,7 @@ export const SPEAKERS: Record<string, { colour: string; title: string }> = {
   Marisol: { colour: "#F06292", title: "spirit singer" },
   "": { colour: "#EED9B6", title: "" },
   ...CITY_SPEAKERS,
+  ...QUIET_SPEAKERS,
 };
 
 const N = (text: string) => ({ speaker: "", text });
@@ -445,4 +447,5 @@ export const DIALOGUES: Record<string, DialogueScript> = {
     },
   },
   ...CITY_DIALOGUES,
+  ...QUIET_DIALOGUES,
 };

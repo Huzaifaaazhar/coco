@@ -81,7 +81,9 @@ export function buildAfterlife(ctx: GameContext): GameScene {
   bridge.add(bridgeFlowers.group);
   box(statics, 3.4, 0.25, 26, mat(Palette.marigoldDeep, { emissive: Palette.marigoldDeep, emissiveIntensity: 0.7, rough: 0.9 }), 0, -0.25, R + 12, { cast: false });
   world.box([-1.7, -3, R - 1], [1.7, 0, R + 25]);
-  world.box([-2.2, 0, R + 24], [2.2, 4, R + 25.5], { noCamera: true }); // the veil: no way back yet
+  // the veil: no way back until it is time to go home
+  const homeward = st.has("final_choice_made");
+  world.box([-2.2, 0, R + 24], [2.2, 4, R + 25.5], { noCamera: true, enabled: !homeward });
   for (const s of [-1, 1]) world.box([s * 1.7, 0, R - 0.5], [s * 2.1, 1.2, R + 25], { noCamera: true });
   const bridgeLights = new StringLights();
   for (const s of [-1, 1]) bridgeLights.line(new THREE.Vector3(s * 1.9, 0.9, R), new THREE.Vector3(s * 1.9, 0.9, R + 24), 0.05, 0.9);
@@ -91,6 +93,11 @@ export function buildAfterlife(ctx: GameContext): GameScene {
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: glowTexture(), color: new THREE.Color(Palette.candle).multiplyScalar(1.5), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 }));
   veil.position.set(0, 2, R + 25.5);
   scene.add(veil);
+  if (homeward) {
+    // morning has reached the far end of the bridge
+    (veil.material as THREE.MeshBasicMaterial).color.set(0xffd9a0).multiplyScalar(1.6);
+    updatables.push((_dt, t) => ((veil.material as THREE.MeshBasicMaterial).opacity = 0.75 + Math.sin(t * 1.5) * 0.15));
+  }
 
   // ---------------------------------------------------------------- buildings ringing the plaza
   const towers: [number, number, number, number, number, number, 1 | -1 | 2 | -2][] = [
@@ -521,7 +528,7 @@ export function buildAfterlife(ctx: GameContext): GameScene {
     { id: "bell_gate", position: new THREE.Vector3(0, 0, -R + 2.0), radius: 2.6, label: "Examine the Bell Gate", action: () => ctx.talk("bell_gate"), marker: 6.2, enabled: () => !st.has("gate_open") },
     { id: "shrine", position: new THREE.Vector3(-8.3, 0, -4.8), radius: 2.0, label: "Read the shrine", action: () => ctx.talk("shrine"), marker: 2.2 },
     { id: "waltz", position: new THREE.Vector3(-10.4, 3.6, -10.4), radius: 1.7, label: "Pick up the dance card", action: () => ctx.talk("waltz"), marker: 0, enabled: () => !st.hasItem("memory_waltz") },
-    { id: "veil", position: new THREE.Vector3(0, 0, R + 22), radius: 2.6, label: "Look back along the bridge", action: () => ctx.talk("landing_veil"), marker: 0 },
+    { id: "veil", position: new THREE.Vector3(0, 0, R + 22), radius: 2.6, label: "Look back along the bridge", action: () => ctx.talk("landing_veil"), marker: 0, enabled: () => !homeward },
     {
       id: "gondola",
       position: new THREE.Vector3(summit.position.x, topY, topZ - 1.6),
@@ -573,6 +580,16 @@ export function buildAfterlife(ctx: GameContext): GameScene {
 
   const triggers: Trigger[] = [
     {
+      id: "homeward",
+      min: new THREE.Vector3(-2, -0.5, R + 23.6),
+      max: new THREE.Vector3(2, 4, R + 26),
+      enabled: () => st.has("final_choice_made"),
+      onEnter: () => {
+        st.set("crossed_home");
+        ctx.goTo("street", "dawn_arch");
+      },
+    },
+    {
       id: "summit",
       min: new THREE.Vector3(summit.position.x - 2.4, topY - 0.5, topZ - 2.4),
       max: new THREE.Vector3(summit.position.x + 2.4, topY + 3, topZ + 2.4),
@@ -616,6 +633,7 @@ export function buildAfterlife(ctx: GameContext): GameScene {
     npcs,
     spawns: {
       bridge: { pos: new THREE.Vector3(0, 0, R + 9), yaw: Math.PI },
+      return: { pos: new THREE.Vector3(0, 0, R + 4), yaw: 0 },
       plaza: { pos: new THREE.Vector3(0, 0, 6), yaw: Math.PI },
       summit: { pos: new THREE.Vector3(summit.position.x, topY, topZ + 0.8), yaw: Math.PI },
     },
@@ -627,6 +645,10 @@ export function buildAfterlife(ctx: GameContext): GameScene {
       if (!st.has("arrived_afterlife")) {
         st.set("arrived_afterlife");
         ctx.chapterCard("Chapter III", "The Petal Landing", "Where the remembered arrive.");
+      }
+      if (homeward && !st.has("dawn_card")) {
+        st.set("dawn_card");
+        ctx.chapterCard("Chapter IX", "Dawn", "The petals only fall one night a year. Time to go home.");
       }
     },
     dispose: () => {

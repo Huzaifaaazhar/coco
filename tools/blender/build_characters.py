@@ -1063,6 +1063,99 @@ def build_pita():
     return b
 
 
+def build_celestina():
+    """Celestina Altamar — the family's songwriter, as she was at twenty: long braid tied with a teal
+    ribbon, a marigold behind one ear, an embroidered blouse and a tiered skirt the colour of the bridge."""
+    b = CharacterBuilder("Celestina")
+    p = Proportions(1.6, 0.35, leg=0.45, shoulder=0.16, hip=0.08, arm=0.41, neck=0.05)
+    add_rig(b, p)
+    bone = b.mat("Bone", "#FBF1DF", 0.55)
+    socket = b.mat("Socket", "#2A1424", 0.8)
+    glow = b.mat("Glow_Eyes", "#FFD58A", 0.3, emit="#FFB13B", strength=6.5)
+    paints = [b.mat("Paint_Brow", "#5A2A16", 0.6), b.mat("Paint_A", "#FF9A1F", 0.5), b.mat("Paint_B", "#1F9A92", 0.5), b.mat("Paint_C", "#F06292", 0.5)]
+    hair = b.mat("Hair", "#24141C", 0.5)
+    ribbon = b.mat("Cloth_Ribbon", "#1F9A92", 0.6)
+    blouse = b.mat("Cloth_Blouse", "#FAF1DE", 0.85)
+    embroid = [b.mat("Thread_A", "#FF9A1F", 0.6), b.mat("Thread_B", "#E4572E", 0.6), b.mat("Thread_C", "#1F9A92", 0.6)]
+    skirt1 = b.mat("Cloth_SkirtA", "#F2A23A", 0.85)
+    skirt2 = b.mat("Cloth_SkirtB", "#D9701F", 0.85)
+    sash = b.mat("Cloth_Sash", "#7A2A5A", 0.7)
+    strap = b.mat("Leather", "#7A4A2A", 0.6)
+    marigold = b.mat("Marigold", "#FFA51F", 0.5, emit="#FF8A00", strength=0.6)
+    skull_head(b, p, bone, socket, glow, paints, motif="petals")
+    hs, c = p.head, p.head_c
+    # centre-parted hair and one long braid with a teal ribbon bow
+    b.sphere("head", hair, c + Vector((0, hs * 0.06, hs * 0.1)), hs * 0.52, scale=(1.02, 1.0, 0.86), seg=(22, 12))
+    for k in range(8):
+        b.sphere("head", hair, c + Vector((hs * 0.05, hs * 0.5 + k * 0.012, -hs * (0.02 + k * 0.17))), hs * (0.12 - k * 0.007), scale=(1, 0.9, 1.25), seg=(10, 8))
+    for s in (1, -1):
+        b.sphere("head", ribbon, c + Vector((hs * 0.05 + s * hs * 0.1, hs * 0.58, -hs * 1.3)), hs * 0.08, scale=(1.4, 0.5, 0.9), rot=(0, s * 25, 0), seg=(10, 6))
+        b.box("head", ribbon, c + Vector((hs * 0.05 + s * hs * 0.05, hs * 0.6, -hs * 1.48)), (hs * 0.05, hs * 0.02, hs * 0.26))
+    # a marigold tucked behind the right ear
+    for k in range(7):
+        a = 2 * math.pi * k / 7
+        b.sphere("head", marigold, c + Vector((-hs * 0.5, hs * 0.05 + hs * 0.08 * math.cos(a), hs * 0.15 + hs * 0.08 * math.sin(a))), hs * 0.06, seg=(8, 6))
+    torso(b, p, blouse, blouse, rx=0.12, ry=0.09, waist=0.8)
+    # square neckline with embroidered marigolds
+    for i in range(9):
+        b.sphere("chest", embroid[i % 3], (-0.08 + i * 0.02, -0.1, p.neck_base - 0.06), 0.011, seg=(8, 6))
+    b.cyl("spine", sash, (0, 0, p.hip_z + 0.08), 0.125, 0.125, 0.06, scale=(1, 0.8, 1), seg=20)
+    skirt(b, p, skirt1, 0.15, 0.36, 0.05, stripes=[(skirt2, 0.1), (ribbon, 0.14), (skirt2, 0.3), (skirt1, 0.36)], ry=0.85)
+    # guitar strap across the back (the guitar itself is a prop in the game)
+    b.limb("chest", strap, (0.12, 0.06, p.neck_base - 0.01), (-0.12, 0.1, p.chest_z - 0.12), 0.012)
+    arms(b, p, blouse, None, None, kind="skeleton", bone_mat=bone, cuff_mat=embroid[0], sleeve_r=0.05)
+    legs(b, p, None, None, None, kind="skeleton", bone_mat=bone)
+    return b
+
+
+def build_amalia():
+    """Amalia Altamar — Celestina's daughter and Abuela Inés's mother, as an old woman: silver bun with a
+    pencil through it, lace collar, a long dove-grey cardigan over a lavender dress, a locket."""
+    b = CharacterBuilder("Amalia")
+    p = Proportions(1.46, 0.34, leg=0.39, shoulder=0.17, hip=0.085, arm=0.38, neck=0.035, girth=1.12)
+    add_rig(b, p)
+    bone = b.mat("Bone", "#EEE8E0", 0.6)
+    socket = b.mat("Socket", "#1E1A2A", 0.8)
+    glow = b.mat("Glow_Eyes", "#CFC4FF", 0.3, emit="#A79BFF", strength=5.0)
+    paints = [b.mat("Paint_Brow", "#4A3A5A", 0.6), b.mat("Paint_A", "#B9A3E3", 0.5), b.mat("Paint_B", "#E8E2F4", 0.5)]
+    hair = b.mat("Hair", "#DCD8DE", 0.7)
+    pencil = b.mat("Pencil", "#E8B931", 0.6)
+    dress = b.mat("Cloth_Dress", "#8E7FB8", 0.85)
+    cardigan = b.mat("Cloth_Cardigan", "#A8A6B0", 0.95)
+    lace = b.mat("Cloth_Lace", "#F7F3EC", 0.8)
+    silver = b.mat("Silver", "#C9CBD3", 0.3, metal=0.9)
+    shoes = b.mat("Shoes", "#2A2230", 0.5)
+    skull_head(b, p, bone, socket, glow, paints, motif="swirl")
+    hs, c = p.head, p.head_c
+    b.sphere("head", hair, c + Vector((0, hs * 0.05, hs * 0.12)), hs * 0.5, scale=(1.03, 0.98, 0.86), seg=(22, 12))
+    b.sphere("head", hair, c + Vector((0, hs * 0.36, hs * 0.38)), hs * 0.21, scale=(1, 0.95, 0.9), seg=(14, 10))  # bun
+    b.limb("head", pencil, c + Vector((-hs * 0.3, hs * 0.34, hs * 0.48)), c + Vector((hs * 0.32, hs * 0.4, hs * 0.3)), hs * 0.018, seg=6)
+    for s in (1, -1):  # reading glasses pushed up
+        b.torus("head", silver, c + Vector((s * hs * 0.16, -hs * 0.36, hs * 0.38)), hs * 0.09, hs * 0.01, rot=(60, 0, 0), seg=(16, 5))
+    torso(b, p, dress, dress, rx=0.14, ry=0.11, waist=0.95)
+    # lace collar and locket
+    for i in range(10):
+        a = math.radians(200 + i * 14)
+        b.sphere("chest", lace, (0.09 * math.cos(a), 0.075 * math.sin(a) - 0.01, p.neck_base - 0.015), 0.022, scale=(1, 1, 0.5), seg=(8, 6))
+    b.limb("chest", silver, (-0.04, -0.1, p.neck_base - 0.02), (0, -0.115, p.chest_z + 0.02), 0.003, seg=4)
+    b.sphere("chest", silver, (0, -0.12, p.chest_z + 0.01), 0.018, scale=(1, 0.5, 1.2), seg=(10, 6))
+    # long open cardigan: a soft shell over the dress, with the dress showing down the front opening
+    b.cyl("chest", cardigan, (0, 0.005, (p.chest_z + p.neck_base) / 2 - 0.03), 0.155, 0.165, p.neck_base - p.chest_z + 0.08, scale=(1, 0.8, 1), seg=24)
+    b.cyl("spine", cardigan, (0, 0.005, (p.hip_z + p.chest_z) / 2), 0.165, 0.16, p.chest_z - p.hip_z, scale=(1, 0.8, 1), seg=24)
+    b.cyl("hips", cardigan, (0, 0.005, p.hip_z - 0.14), 0.2, 0.17, 0.3, scale=(1, 0.8, 1), seg=24)
+    b.box("chest", dress, (0, -0.128, p.chest_z - 0.02), (0.05, 0.012, p.neck_base - p.chest_z + 0.06))
+    b.box("spine", dress, (0, -0.13, (p.hip_z + p.chest_z) / 2), (0.06, 0.012, p.chest_z - p.hip_z))
+    b.box("hips", dress, (0, -0.158, p.hip_z - 0.14), (0.08, 0.012, 0.3))
+    for k in range(3):
+        b.sphere("spine", silver, (0.04, -0.136, p.chest_z - 0.04 - k * 0.07), 0.009, seg=(6, 4))
+    for s2 in (1, -1):  # patch pockets
+        b.box("hips", lace, (s2 * 0.12, -0.15, p.hip_z - 0.16), (0.07, 0.01, 0.06))
+    skirt(b, p, dress, 0.16, 0.26, 0.06, stripes=[(lace, 0.05)], ry=0.85)
+    arms(b, p, cardigan, cardigan, None, kind="skeleton", bone_mat=bone, cuff_mat=lace, sleeve_r=0.055)
+    legs(b, p, None, None, shoes, kind="skeleton", bone_mat=bone)
+    return b
+
+
 # ---------------------------------------------------------------------------
 # Animation
 # ---------------------------------------------------------------------------
@@ -1411,9 +1504,12 @@ CHARACTERS = [
     ("chela", build_chela, "bouncy"),
     ("severo", build_severo, "lanky"),
     ("pita", build_pita, "bouncy"),
+    ("celestina", build_celestina, "normal"),
+    ("amalia", build_amalia, "elder"),
 ]
 
 PART_ONE = {"nico", "abuela_ines", "don_teo", "paloma", "warden_ofelio", "marisol", "spirit_stout", "spirit_dancer"}
+PART_THREE = {"celestina", "amalia", "severo", "nico", "abuela_ines"}
 
 
 def render_lineup(path, subset=None):
@@ -1491,7 +1587,13 @@ def main():
     if "--render2" in argv:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         out = os.path.join(ROOT, "docs", "images", "character_lineup_city.png")
-        render_lineup(out, {n for n, _, _ in CHARACTERS if n not in PART_ONE})
+        render_lineup(out, {n for n, _, _ in CHARACTERS if n not in PART_ONE and n not in ("celestina", "amalia")})
+        print("[characters] rendered", os.path.relpath(out, ROOT))
+
+    if "--render3" in argv:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        out = os.path.join(ROOT, "docs", "images", "character_lineup_family.png")
+        render_lineup(out, PART_THREE)
         print("[characters] rendered", os.path.relpath(out, ROOT))
 
 

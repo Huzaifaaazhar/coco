@@ -60,6 +60,22 @@ export const MELODIES: Record<string, Melody> = {
     notes: [3, 2, 1, 2, 3, 6, 7, 6],
     description: "The question and its answer: the phrase from the music box, then the reply Celestina wrote for it. The archive's last door listens for this.",
   },
+
+  // ---------------------------------------------------------------- Part Three: the Quiet Quarter
+  amalia_nana: {
+    id: "amalia_nana",
+    name: "Amalia's Lullaby",
+    notes: [5, 6, 5, 3, 2, 1],
+    description:
+      "Celestina's answer, slowed right down and rocked toward the lowest string. Amalia hummed it to baby Inés every night and never once sang the words. It is the 'shape' Abuela remembers.",
+  },
+  whole_song: {
+    id: "whole_song",
+    name: "La Canción Entera (the whole song)",
+    notes: [3, 2, 1, 2, 3, 6, 7, 6, 5, 3, 2, 1],
+    description:
+      "Three generations in twelve notes: Celestina's question, the answer she found in the plaza, and Amalia's lullaby bringing it home to the lowest string. On the last page there are words for all of it.",
+  },
 };
 
 /** Musical identity of each note: G major pentatonic, five strings plus the two high ones Lucho adds. */

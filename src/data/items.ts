@@ -228,6 +228,51 @@ export const ITEMS: Record<string, ItemDef> = {
     glyph: "◈",
     description: "A letter from Celestina to her daughter, tucked under a roof tile above the Archive: 'If they forget my name, let them keep the tune. A tune finds its way home on its own.'",
   },
+
+  // ---------------------------------------------------------------- Part Three: the Quiet Quarter
+  quiet_window: {
+    id: "quiet_window",
+    name: "Quiet Memory: The Window Seat",
+    kind: "key",
+    glyph: "❖",
+    description: "1929. Celestina teaching a four-year-old Amalia the five notes on a window seat, and both of them laughing at how wrong she sings them.",
+  },
+  quiet_clock: {
+    id: "quiet_clock",
+    name: "Quiet Memory: Ten Past Four",
+    kind: "key",
+    glyph: "❖",
+    description: "1945. A winter morning, a page held out, a goodbye sung with a cough in every line — and a daughter running out into the rain.",
+  },
+  quiet_cradle: {
+    id: "quiet_cradle",
+    name: "Quiet Memory: The Cradle",
+    kind: "key",
+    glyph: "❖",
+    description: "1950. Amalia rocking baby Inés in a yard full of washing, humming her mother's answer with no words at all.",
+  },
+  memory_lullaby: {
+    id: "memory_lullaby",
+    name: "Amalia's Lullaby",
+    kind: "memory",
+    glyph: "◈",
+    description: "The song Abuela Inés half-remembers was never a separate tune. It was her mother's reply to Celestina's goodbye, hummed so softly nobody noticed it was an answer.",
+  },
+  memory_words: {
+    id: "memory_words",
+    name: "The Last Page",
+    kind: "memory",
+    glyph: "◈",
+    description:
+      "Forty lines in Celestina's hand, and a smudge where Amalia cried on it in 1945. The last of them: 'When you can't find me, sing the question — and I'll be the answer.'",
+  },
+  echo_amalia: {
+    id: "echo_amalia",
+    name: "Amalia's Memory: The Rain",
+    kind: "echo",
+    glyph: "❖",
+    description: "Amalia ran out into the rain rather than hear her mother say goodbye. She came back too late to answer. Twenty-five years in the City, and she has never told anyone why she tore out the page.",
+  },
 };
 
 export const ITEM_KIND_LABEL: Record<ItemKind, string> = {
@@ -249,4 +294,6 @@ export const PEOPLE: Record<string, { name: string; where: string; about: string
   rosalba: { name: "Rosalba", where: "Jardín de las Ofrendas", about: "Gardener. Fading, because she can no longer remember her own wedding day." },
   severo: { name: "Archivist Severo", where: "Archivo del Olvido", about: "Keeper of forgotten memories. Lets no one in without three seals." },
   pita: { name: "Pita", where: "Mercado de los Ecos", about: "Courier. Dropped three letters somewhere among the bridges." },
+  celestina: { name: "Celestina Altamar", where: "Barrio Silencioso, at the gate", about: "Your great-great-grandmother, who wrote the family's song. Fading at the edges because the family forgot her words." },
+  amalia: { name: "Amalia Altamar", where: "Barrio Silencioso, the last house", about: "Your great-grandmother, Abuela Inés's mother. She tore the last page out of her mother's songbook and won't say why." },
 };

@@ -130,4 +130,51 @@ export const QUESTS: Quest[] = [
       { id: "skylight", text: "Optional: Doña Quica mentioned a way across the archive roof", done: { item: "memory_skylight_letter" }, optional: true },
     ],
   },
+
+  // ---------------------------------------------------------------- Part Three: the Quiet Quarter and the way home
+  {
+    id: "quiet",
+    title: "The Last Page",
+    chapter: "VIII · Barrio Silencioso",
+    scene: "quiet",
+    start: { flag: "part2_complete" },
+    objectives: [
+      { id: "enter", text: "Step through the last door of the Archive", done: { flag: "visited_quiet" }, where: { scene: "archive", pos: [0, 0.6, -20], label: "The open door" } },
+      { id: "celestina", text: "Speak to the young woman waiting at the gate", done: { flag: "met_celestina" }, where: { scene: "quiet", pos: [-2.2, 0, 7.4], label: "The gate" } },
+      { id: "amalia", text: "Find Amalia in the last house at the bottom of the street", done: { flag: "met_amalia" }, where: { scene: "quiet", pos: [0, 0, -34.2], label: "The last house" } },
+      { id: "window", text: "Wake the window seat at the top of the street", done: { flag: "quiet_window" }, where: { scene: "quiet", pos: [4.6, 0, -4], label: "Window seat" } },
+      { id: "cradle", text: "Wake the cradle behind the washing lines", done: { flag: "quiet_cradle" }, where: { scene: "quiet", pos: [-13, 0, -18.6], label: "The cradle" } },
+      { id: "clock", text: "Climb the clock tower and start the clock", done: { flag: "quiet_clock" }, where: { scene: "quiet", pos: [11, 7.2, -22], label: "Clock tower" } },
+      { id: "table", text: "Lay the three memories out on Amalia's sewing table", done: { flag: "amalia_woven" }, where: { scene: "quiet", pos: [2.4, 0, -33.5], label: "Sewing table" } },
+      { id: "talk", text: "Talk to Amalia about the rain", done: { flag: "amalia_talked" }, where: { scene: "quiet", pos: [0, 0, -34.2], label: "Amalia" } },
+      { id: "song", text: "Return to Celestina at the gate", done: { flag: "duet_done" }, where: { scene: "quiet", pos: [-2.2, 0, 7.4], label: "Celestina" } },
+      { id: "choose", text: "Decide what happens to the last page", done: { flag: "final_choice_made" }, where: { scene: "quiet", pos: [-2.2, 0, 7.4], label: "Celestina" } },
+      { id: "letter", text: "Optional: give Amalia the letter from the Archive roof", done: { flag: "amalia_letter" }, optional: true },
+      { id: "lullaby", text: "Optional: play Amalia her own lullaby", done: { flag: "nana_played" }, optional: true },
+      { id: "severo", text: "Optional: let Severo say what he never said", done: { flag: "severo_vouched" }, optional: true },
+      { id: "reconcile", text: "Optional: bring Amalia up to the gate", done: { flag: "reconciled" }, optional: true },
+    ],
+  },
+  {
+    id: "dawn_home",
+    title: "Dawn",
+    chapter: "IX · Casa Altamar",
+    start: { flag: "final_choice_made", notFlag: "choice_street" },
+    objectives: [
+      { id: "bridge", text: "Cross the marigold bridge back to the living world", done: { flag: "crossed_home" }, where: { scene: "afterlife", pos: [0, 0, 40], label: "The bridge home" } },
+      { id: "home", text: "Go home to Abuela Inés", done: { flag: "abuela_dawn_talked" }, where: { scene: "home", pos: [1.6, 0, -2.2], label: "Abuela Inés" } },
+      { id: "play", text: "Play the whole song at the ofrenda", done: { flag: "game_complete" }, where: { scene: "home", pos: [0, 0, -3], label: "The ofrenda" } },
+    ],
+  },
+  {
+    id: "dawn_street",
+    title: "A Song for the Whole Street",
+    chapter: "IX · Calle de las Velas",
+    start: { flag: "choice_street" },
+    objectives: [
+      { id: "bridge", text: "Cross the marigold bridge back to the living world", done: { flag: "crossed_home" }, where: { scene: "afterlife", pos: [0, 0, 40], label: "The bridge home" } },
+      { id: "teo", text: "Ask Don Teo to wake the street", done: { flag: "teo_gathered" }, where: { scene: "street", pos: [4, 0, -27], label: "Don Teo" } },
+      { id: "play", text: "Play the whole song at the fountain", done: { flag: "game_complete" }, where: { scene: "street", pos: [0, 0, -28], label: "The fountain" } },
+    ],
+  },
 ];

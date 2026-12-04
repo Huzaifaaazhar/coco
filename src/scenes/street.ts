@@ -32,14 +32,20 @@ import { disposeScene } from "./types";
  */
 export function buildStreet(ctx: GameContext): GameScene {
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(Palette.duskViolet, 0.017);
+  const st = ctx.state;
+  /** After the final choice the street is seen again at first light. */
+  const dawn = st.has("final_choice_made");
+  scene.fog = dawn ? new THREE.FogExp2(0xc89aa8, 0.012) : new THREE.FogExp2(Palette.duskViolet, 0.017);
   const world = new CollisionWorld();
   const updatables: Updatable[] = [];
   const statics = new THREE.Group();
   scene.add(statics);
-  const st = ctx.state;
 
-  scene.add(createSky({ top: Palette.twilightDeep, mid: Palette.twilight, horizon: Palette.horizonRose, glow: Palette.horizonGold, stars: 0xfff3dc }, { moon: new THREE.Vector3(-120, 170, -260) }));
+  scene.add(
+    dawn
+      ? createSky({ top: 0x3a4a8a, mid: 0x9a7aa8, horizon: 0xffc08a, glow: 0xffe2a8, stars: 0x8a90b0 }, { moon: new THREE.Vector3(140, 40, -260), starCount: 200 })
+      : createSky({ top: Palette.twilightDeep, mid: Palette.twilight, horizon: Palette.horizonRose, glow: Palette.horizonGold, stars: 0xfff3dc }, { moon: new THREE.Vector3(-120, 170, -260) }),
+  );
 
   // ---------------------------------------------------------------- ground
   const cob = cobbleTexture();
@@ -403,8 +409,8 @@ export function buildStreet(ctx: GameContext): GameScene {
   });
 
   // ---------------------------------------------------------------- light
-  scene.add(new THREE.HemisphereLight(Palette.duskViolet, Palette.terracottaDark, 1.1));
-  const moon = new THREE.DirectionalLight(Palette.moon, 0.7);
+  scene.add(dawn ? new THREE.HemisphereLight(0xffd8c0, 0x6a4a5a, 1.35) : new THREE.HemisphereLight(Palette.duskViolet, Palette.terracottaDark, 1.1));
+  const moon = new THREE.DirectionalLight(dawn ? 0xffc89a : Palette.moon, dawn ? 1.1 : 0.7);
   moon.position.set(-30, 50, -20);
   scene.add(moon);
   const key = new THREE.DirectionalLight(Palette.candle, 1.3);
@@ -476,8 +482,29 @@ export function buildStreet(ctx: GameContext): GameScene {
       speed: 1.2,
     }),
   ];
-  const npcs = [teo, paloma, trumpeter, drummer, neighbour, ...dancers, ...strollers];
-  for (const n of npcs) scene.add(n.root);
+  const all = [teo, paloma, trumpeter, drummer, neighbour, ...dancers, ...strollers];
+  // at dawn the band has gone to bed; if Nico asks, the street gathers around the fountain
+  const abuelaDawn = dawn && st.has("choice_street") ? new Npc(A.character("abuela_ines"), { id: "abuela", name: "Abuela Inés", position: new THREE.Vector3(-2.6, 0, -26.2), yaw: 2.6 }) : null;
+  const crowd = [trumpeter, drummer, ...dancers, ...(abuelaDawn ? [abuelaDawn] : [])];
+  if (dawn) {
+    teo.setBase("Idle");
+    for (const s2 of strollers) s2.root.visible = false;
+    const gatherAt: [number, number][] = [
+      [5.2, -28.8],
+      [4.6, -25.0],
+      [2.2, -24.2],
+      [-1.4, -24.0],
+      [-4.2, -27.0],
+    ];
+    dancers.forEach((n, i) => n.position.set(gatherAt[i + 2][0], 0, gatherAt[i + 2][1]));
+    for (const n of [...dancers, trumpeter, drummer]) n.setBase("Idle");
+  }
+  const gathered = () => !dawn || st.has("teo_gathered");
+  updatables.push(() => {
+    for (const n of crowd) n.root.visible = gathered();
+  });
+  const npcs = dawn ? [teo, paloma, neighbour, ...crowd] : all;
+  for (const n of [...all, ...(abuelaDawn ? [abuelaDawn] : [])]) scene.add(n.root);
   world.boxAt(4.0, 0.9, -27, 0.8, 1.8, 0.8, { noCamera: true });
   world.boxAt(-10.6, 0.9, -24.4, 0.7, 1.8, 0.7, { noCamera: true });
   world.boxAt(6.2, 0.9, -28.6, 0.7, 1.8, 0.7, { noCamera: true });
@@ -487,10 +514,11 @@ export function buildStreet(ctx: GameContext): GameScene {
   // ---------------------------------------------------------------- interactions
   const interactables: Interactable[] = [
     { id: "home_door", position: new THREE.Vector3(6.3, 0, 8.5), radius: 1.8, label: "Go back inside Casa Altamar", action: () => ctx.talk("street_door"), marker: 2.8 },
-    { id: "teo", position: teo.position, radius: 2.6, label: "Talk to Don Teo", action: () => ctx.talk("teo", teo), marker: 2.3, npc: teo },
+    { id: "teo", position: teo.position, radius: 2.6, label: "Talk to Don Teo", action: () => ctx.talk(dawn ? "teo_dawn" : "teo", teo), marker: 2.3, npc: teo },
     { id: "paloma", position: paloma.position, radius: 2.4, label: "Talk to Paloma", action: () => ctx.talk("paloma", paloma), marker: 2.1, npc: paloma },
     { id: "neighbour", position: neighbour.position, radius: 2.0, label: "Say hello to Señora Pilar", action: () => ctx.talk("neighbour", neighbour), marker: 0, npc: neighbour },
-    { id: "band", position: trumpeter.position, radius: 2.0, label: "Listen to the band", action: () => ctx.talk("band", trumpeter), marker: 0, npc: trumpeter },
+    { id: "band", position: trumpeter.position, radius: 2.0, label: "Listen to the band", action: () => ctx.talk("band", trumpeter), marker: 0, npc: trumpeter, enabled: () => !dawn },
+    ...(abuelaDawn ? [{ id: "abuela", position: abuelaDawn.position, radius: 2.2, label: "Talk to Abuela Inés", action: () => ctx.talk("abuela_dawn", abuelaDawn), marker: 0, npc: abuelaDawn, enabled: gathered }] : []),
     {
       id: "arch",
       position: new THREE.Vector3(0, 1.6, -78.6),
@@ -537,12 +565,24 @@ export function buildStreet(ctx: GameContext): GameScene {
     },
   ];
 
+  if (dawn)
+    musicTargets.push({
+      id: "fountain",
+      position: new THREE.Vector3(0, 0, -28),
+      radius: 5.5,
+      melody: "whole_song",
+      cond: { flag: "teo_gathered" },
+      solved: () => st.has("game_complete"),
+      onSolved: () => ctx.event("ending:play"),
+      onNotReady: () => ctx.hint("The street is still asleep. Ask Don Teo to wake everyone first."),
+    });
+
   const triggers: Trigger[] = [
     {
       id: "arch_portal",
       min: new THREE.Vector3(-1.4, 1.0, -80.8),
       max: new THREE.Vector3(1.4, 5, -79.5),
-      enabled: () => st.has("arch_awake"),
+      enabled: () => st.has("arch_awake") && !dawn,
       onEnter: () => {
         st.set("crossed_arch");
         ctx.goTo("afterlife", "bridge");
@@ -552,6 +592,10 @@ export function buildStreet(ctx: GameContext): GameScene {
 
   const hooks: Record<string, () => void> = {
     "door:home": () => ctx.goTo("home", "from_street"),
+    "street:gather": () => {
+      ctx.audio.sfxPlay("magic");
+      ctx.cinematic(new THREE.Vector3(0, 1.6, -27), 2.6, () => ctx.hint(`The street gathers around the fountain. Raise your guitarrita (<kbd>${ctx.key("instrument")}</kbd>) and play the whole song.`, 7));
+    },
     "arch:dress": () => {
       setArchState();
       ctx.audio.sfxPlay("pickup");
@@ -573,13 +617,24 @@ export function buildStreet(ctx: GameContext): GameScene {
       from_home: { pos: new THREE.Vector3(4.4, 0, 8.5), yaw: Math.PI },
       plaza: { pos: new THREE.Vector3(0, 0, -20), yaw: Math.PI },
       arch: { pos: new THREE.Vector3(0, 1.6, -72), yaw: Math.PI },
+      dawn_arch: { pos: new THREE.Vector3(0, 1.6, -76.4), yaw: 0 },
     },
-    env: { track: "street", camera: "exterior", killY: -20, bloom: 0.6, exposure: 1.1 },
+    env: { track: dawn ? "dawn" : "street", camera: "exterior", killY: -20, bloom: dawn ? 0.45 : 0.6, exposure: dawn ? 1.15 : 1.1 },
     updatables,
     hooks,
     musicProximity: (p) => THREE.MathUtils.clamp(1 - p.distanceTo(teo.position) / 30, 0, 1),
+    hints: () => {
+      if (!dawn) return [];
+      if (!st.has("choice_street")) return ["Home is at the bottom of the street: the blue door of Casa Altamar, past the fountain."];
+      if (!st.has("teo_gathered")) return ["Don Teo is by the fountain. Ask him to wake the street."];
+      return [`Stand by the fountain, raise your guitarrita (<kbd>${ctx.key("instrument")}</kbd>) and play the whole song: 3 2 1 2 3 6 7 6 5 3 2 1.`];
+    },
     onEnter: () => {
       st.set("left_home");
+      if (dawn && st.has("crossed_home") && !st.has("dawn_street_hint")) {
+        st.set("dawn_street_hint");
+        ctx.hint(st.has("choice_street") ? "Morning on the Calle de las Velas. Find Don Teo by the fountain." : "Morning on the Calle de las Velas. Abuela is waiting at home.", 6);
+      }
       if (!st.has("street_card")) {
         st.set("street_card");
         ctx.chapterCard("Chapter II", "Calle de las Velas", "Every window lit, every doorway open.");

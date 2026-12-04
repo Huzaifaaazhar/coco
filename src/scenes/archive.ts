@@ -298,9 +298,19 @@ export function buildArchive(ctx: GameContext): GameScene {
       id: "last_door",
       position: new THREE.Vector3(LAST_DOOR.x, DAIS_Y, LAST_DOOR.z + 1.4),
       radius: 2.0,
-      label: () => (st.has("part2_complete") ? "Look through the open door" : "Look at the door at the end of the Archive"),
+      label: "Look at the door at the end of the Archive",
       action: () => ctx.talk("last_door"),
       marker: 0,
+      enabled: () => !st.has("part2_complete"),
+    },
+    {
+      id: "last_door_open",
+      position: new THREE.Vector3(LAST_DOOR.x, DAIS_Y, LAST_DOOR.z + 1.4),
+      radius: 2.2,
+      label: "Step through the open door",
+      action: () => ctx.talk("last_door"),
+      marker: 3.4,
+      enabled: () => st.has("part2_complete"),
     },
   ];
 
@@ -346,6 +356,7 @@ export function buildArchive(ctx: GameContext): GameScene {
       ctx.cinematic(LOOM_POS.clone().add(new THREE.Vector3(0, 1.6, 0)), 2.4, () => ctx.talk("celestina_memory", severo));
     },
     "severo:drawer": () => severo.char.playOnce("Talk", "Idle", 1),
+    "door:quiet": () => ctx.goTo("quiet", "from_archive"),
   };
 
   batchStatic(statics);
@@ -360,6 +371,7 @@ export function buildArchive(ctx: GameContext): GameScene {
     npcs,
     spawns: {
       from_bridges: { pos: new THREE.Vector3(0, 0, 1.2), yaw: Math.PI },
+      from_quiet: { pos: new THREE.Vector3(0, DAIS_Y, LAST_DOOR.z + 2.6), yaw: 0 },
     },
     env: { track: "archive", camera: "exterior", killY: -6, bloom: 0.85, exposure: 1.05 },
     updatables,
@@ -375,7 +387,7 @@ export function buildArchive(ctx: GameContext): GameScene {
       }
       if (!st.has("celestina_restored")) return ["Weave Celestina's night at the loom on the dais. Read each card's clue: sunset, dusk, night, late night, almost dawn."];
       if (!st.has("part2_complete")) return ["Stand before the great door and play Celestina's whole motif: 3 2 1 2 3 6 7 6."];
-      return ["Part Two is complete. The door to the Quiet Quarter will open in Part Three."];
+      return ["The last door stands open. Walk up to it at the end of the hall and step through into the Quiet Quarter."];
     },
     onEnter: () => {
       if (!st.has("visited_archive")) {

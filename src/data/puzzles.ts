@@ -80,4 +80,21 @@ export const ARRANGEMENTS: Record<string, ArrangementDef> = {
     ],
     solvedEvent: "celestina:restored",
   },
+  amalia: {
+    id: "amalia",
+    title: "What the Quiet Quarter Remembers",
+    intro: "Amalia's sewing table. Three stopped things woke for you, and a torn strip of paper was already lying here. Lay them out in the order they happened, and you'll know why the last page is in this street.",
+    fragments: [
+      { id: "window", glyph: "▢", title: "The window seat", text: "Celestina teaches her little daughter the five notes. Amalia sings them back wrong, and they laugh until the cat leaves the room.", clue: "1929. Amalia's feet don't reach the floor." },
+      { id: "clock", glyph: "◷", title: "Ten past four", text: "Celestina, ill, sings her daughter the words on the last page: a goodbye. Amalia says 'stop it' and runs out into the rain.", clue: "A winter morning. Amalia is twenty." },
+      { id: "cradle", glyph: "☾", title: "The cradle", text: "Amalia rocks a baby in a yard full of washing and hums her mother's answer, slowly, with no words at all.", clue: "Inés is three weeks old." },
+      { id: "tear", glyph: "✂", title: "The torn page", text: "Newly arrived in the City, an old woman finds her mother's songbook in the Archive and tears out the last page, very carefully.", clue: "Amalia is seventy-six — and a spirit." },
+    ],
+    bonus: {
+      item: "memory_skylight_letter",
+      at: 2,
+      fragment: { id: "letter", glyph: "✉", title: "The roof letter", text: "From the other side of the bridge, Celestina writes to her daughter: 'If they forget my name, let them keep the tune.' The letter waits under a roof tile.", clue: "The first night after the rain." },
+    },
+    solvedEvent: "amalia:understood",
+  },
 };

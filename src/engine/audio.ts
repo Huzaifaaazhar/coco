@@ -5,7 +5,7 @@ import { NOTE_FREQS } from "../data/melodies";
  * effects, no audio files. Buses: master → music / sfx / ambience.
  */
 export type Timbre = "guitar" | "accordion" | "bell" | "musicbox" | "brass" | "marimba";
-export type MusicTrack = "home" | "street" | "afterlife" | "title" | "market" | "plaza" | "garden" | "bridges" | "archive" | "none";
+export type MusicTrack = "home" | "street" | "afterlife" | "title" | "market" | "plaza" | "garden" | "bridges" | "archive" | "quiet" | "dawn" | "finale" | "none";
 
 /** Tempo (seconds per beat) and ambience bed per track. */
 const TRACKS: Record<Exclude<MusicTrack, "none">, { spb: number; amb?: { type: BiquadFilterType; freq: number; q: number; gain: number } }> = {
@@ -18,6 +18,9 @@ const TRACKS: Record<Exclude<MusicTrack, "none">, { spb: number; amb?: { type: B
   garden: { spb: 60 / 72, amb: { type: "bandpass", freq: 2400, q: 0.3, gain: 0.07 } },
   bridges: { spb: 60 / 96, amb: { type: "bandpass", freq: 420, q: 0.7, gain: 0.2 } },
   archive: { spb: 60 / 50, amb: { type: "lowpass", freq: 180, q: 0.5, gain: 0.12 } },
+  quiet: { spb: 60 / 54, amb: { type: "lowpass", freq: 900, q: 0.3, gain: 0.05 } },
+  dawn: { spb: 60 / 80, amb: { type: "bandpass", freq: 3200, q: 0.4, gain: 0.025 } },
+  finale: { spb: 60 / 92 },
 };
 
 /** Celestina's motif in MIDI (notes 1..7 → G3 A3 B3 D4 E4 G4 A4). */
@@ -383,7 +386,7 @@ export class AudioEngine {
 
   private playBeat(b: number, t: number, spb: number): void {
     const m = this.music;
-    if (this.track === "market" || this.track === "plaza" || this.track === "garden" || this.track === "bridges" || this.track === "archive") {
+    if (this.track === "market" || this.track === "plaza" || this.track === "garden" || this.track === "bridges" || this.track === "archive" || this.track === "quiet" || this.track === "dawn" || this.track === "finale") {
       this.playDistrict(b, t, spb);
       return;
     }
@@ -490,6 +493,49 @@ export class AudioEngine {
       const mel = motif([3, 0, 2, 0, 1, 0, 0, 0, 2, 0, 3, 0, 0, 0, 0, 0]);
       const note = mel[b % 16];
       if (note > 0 && Math.floor(b / 16) % 2 === 0) this.voice("musicbox", midi(note + 12), t, 0.1, m);
+    } else if (this.track === "quiet") {
+      // the Quiet Quarter: a clock that ticks and stops, a muffled drone, and (as things wake) the lullaby.
+      // variation counts the woken things (0..3); 4 means mother and daughter have made peace.
+      if (v >= 4) {
+        const prog = [43, 48, 40, 50];
+        const bar = Math.floor(b / 3) % prog.length;
+        const root = prog[bar];
+        const pos = b % 3;
+        if (pos === 0) this.voice("guitar", midi(root - 12), t, 0.3, m);
+        else this.voice("guitar", midi(root + (pos === 1 ? 4 : 7)), t, 0.1, m);
+        const mel = motif([3, 2, 1, 2, 3, 0, 6, 7, 6, 0, 0, 0, 5, 6, 5, 3, 2, 1, 0, 0, 0, 0, 0, 0]);
+        const note = mel[b % 24];
+        if (note > 0) this.voice("musicbox", midi(note + 12), t, 0.15, m);
+        return;
+      }
+      if (b % 8 === 0) this.voice("accordion", midi(43), t, 0.03, m, spb * 7.6);
+      // the clock: four ticks, then a held breath
+      if (b % 8 < 4) this.noise(t, 0.02, 0.025, 2600, 1800, "bandpass", m);
+      const lull = motif([5, 0, 6, 0, 5, 0, 3, 0, 2, 0, 1, 0, 0, 0, 0, 0]);
+      const note = lull[b % 16];
+      if (note > 0 && v >= 1 && Math.floor(b / 16) % (v >= 2 ? 1 : 2) === 0) this.voice(v >= 3 ? "guitar" : "musicbox", midi(note + (v >= 3 ? 0 : 12)), t, 0.07 + v * 0.02, m);
+    } else if (this.track === "dawn") {
+      // first light over the street: open guitar arpeggios and birds of bell
+      const prog = [43, 48, 52, 50];
+      const bar = Math.floor(b / 4) % prog.length;
+      const root = prog[bar];
+      const arp = [0, 7, 12, 16];
+      this.voice("guitar", midi(root + arp[b % 4]), t, b % 4 === 0 ? 0.24 : 0.12, m);
+      if (b % 4 === 0) this.voice("guitar", midi(root - 12), t, 0.24, m);
+      if (b % 16 === 11) this.voice("bell", midi(91 + ((b >> 4) % 3) * 2), t, 0.04, m);
+      if (b % 16 === 13) this.voice("bell", midi(88), t, 0.03, m);
+    } else if (this.track === "finale") {
+      // the whole song as a waltz: three generations in one tune
+      const prog = [43, 40, 48, 50, 43, 48, 50, 43];
+      const bar = Math.floor(b / 3) % prog.length;
+      const root = prog[bar];
+      const pos = b % 3;
+      if (pos === 0) this.voice("guitar", midi(root - 12), t, 0.36, m);
+      else [0, 4, 7].forEach((s2, i) => this.voice("guitar", midi(root + 12 + s2), t + i * 0.012, 0.1, m));
+      const mel = motif([3, 2, 1, 2, 3, 0, 6, 7, 6, 0, 0, 0, 5, 6, 5, 3, 2, 1, 0, 0, 0, 0, 0, 0]);
+      const note = mel[b % 24];
+      if (note > 0) this.voice(Math.floor(b / 24) % 2 ? "accordion" : "musicbox", midi(note + 12), t, 0.18, m, spb * 0.9);
+      if (b % 24 === 0) this.voice("bell", midi(79), t, 0.06, m);
     }
   }
 
