@@ -496,6 +496,8 @@ export function buildStreet(ctx: GameContext): GameScene {
       [-1.4, -24.0],
       [-4.2, -27.0],
     ];
+    trumpeter.position.set(gatherAt[0][0], 0, gatherAt[0][1]);
+    drummer.position.set(gatherAt[1][0], 0, gatherAt[1][1]);
     dancers.forEach((n, i) => n.position.set(gatherAt[i + 2][0], 0, gatherAt[i + 2][1]));
     for (const n of [...dancers, trumpeter, drummer]) n.setBase("Idle");
   }
@@ -507,8 +509,11 @@ export function buildStreet(ctx: GameContext): GameScene {
   for (const n of [...all, ...(abuelaDawn ? [abuelaDawn] : [])]) scene.add(n.root);
   world.boxAt(4.0, 0.9, -27, 0.8, 1.8, 0.8, { noCamera: true });
   world.boxAt(-10.6, 0.9, -24.4, 0.7, 1.8, 0.7, { noCamera: true });
-  world.boxAt(6.2, 0.9, -28.6, 0.7, 1.8, 0.7, { noCamera: true });
-  world.boxAt(5.6, 0.9, -25.4, 0.7, 1.8, 0.7, { noCamera: true });
+  // the band stand where they play; at dawn they are only solid once the street has gathered
+  const bandCols = [trumpeter, drummer].map((n) => world.boxAt(n.position.x, 0.9, n.position.z, 0.7, 1.8, 0.7, { noCamera: true }));
+  updatables.push(() => {
+    for (const c of bandCols) c.enabled = gathered();
+  });
   world.boxAt(-5.2, 1.0, 1.5, 0.6, 1.8, 0.6, { noCamera: true });
 
   // ---------------------------------------------------------------- interactions

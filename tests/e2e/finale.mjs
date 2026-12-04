@@ -316,8 +316,9 @@ try {
   const teo = await api(() => window.__SBMB.npc("teo"));
   expect(teo?.visible, "the street at dawn: Don Teo is up");
   await walkTo(1.5, -50, 0.8, { run: true, label: "down the steps from the arch" });
-  await walkTo(5.6, -36, 0.8, { run: true, label: "past the fountain" });
-  await walkTo(5.6, -10, 0.8, { run: true, label: "along the street" });
+  await walkTo(-3.5, -36, 0.8, { run: true, label: "round the fountain" });
+  await walkTo(-3.5, -20, 0.8, { run: true, label: "past the fountain" });
+  await walkTo(3.2, -6, 0.8, { run: true, label: "along the street" });
   await interact("home_door", [], 1.4, { run: true });
   expect(await inScene("home", 30000), "home through the front door");
   await wait(800);
