@@ -391,7 +391,7 @@ try {
   await playing();
   expect((await api(() => window.__SBMB.profile())).endings.length === 5, "all five endings found");
   const objDone = await api(() => window.__SBMB.objective());
-  expect(/song is whole|Free roam|Wander/i.test(objDone), "after an ending the game can be explored freely", objDone.split("\n")[0]);
+  expect(!/ofrenda|final choice|Barrio Silencioso|Dawn/i.test(objDone) && (await P()).mode !== "locked", "after an ending the game can be explored freely (no finished objective lingers)", objDone.split("\n").slice(0, 2).join(" / "));
 
   // journal: stories, memories, objectives
   await page.keyboard.press("Tab");
