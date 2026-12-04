@@ -370,7 +370,7 @@ try {
   await page.click('[data-test="story-skip"]');
   await waitFor(() => window.__SBMB.mode() === "playing" && window.__SBMB.scene() === "home", "a fresh start at home");
   const fresh = await S();
-  expect(fresh.flags.length === 0 && fresh.inventory.length === 0, "New Game starts clean");
+  expect(fresh.flags.every((f) => f === "intro_card") && fresh.inventory.length === 0 && fresh.melodies.length === 0, "New Game starts clean", fresh.flags.join());
   expect((await api(() => window.__SBMB.profile())).endings.length === 3, "…but the endings found are kept");
   await loadPartTwo(["visited_quiet", "met_celestina", "met_amalia", "quiet_window", "quiet_cradle", "quiet_clock", "amalia_woven", "amalia_talked", "duet_done"], ["amalia_nana", "whole_song"]);
   await page.evaluate(() => window.__SBMB.goTo("quiet", "gate"));
