@@ -245,7 +245,7 @@ try {
   await page.keyboard.press("Tab");
   await wait(300);
   expect((await mode()) === "journal", "journal opens");
-  await page.click('#journal button:has-text("Family Memories")');
+  await page.click('#journal button:has-text("Memories")');
   await wait(200);
   await shot("05_journal");
   await page.keyboard.press("Tab");
