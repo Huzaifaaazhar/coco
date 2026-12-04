@@ -274,6 +274,21 @@ export class Game {
   }
 
   /**
+   * Characters are see-through to the camera arm (so it never snaps in a crowd),
+   * which means the lens can end up inside someone: hide anyone whose body is
+   * within reach of it, and show them again once the camera moves on.
+   */
+  private clearLens(npcs: Npc[]): void {
+    const c = this.camera.camera.position;
+    for (const n of npcs) {
+      const p = n.position;
+      const dy = c.y - p.y;
+      const near = dy > -0.3 && dy < 2.1 && Math.hypot(c.x - p.x, c.z - p.z) < 0.75;
+      n.char.model.visible = !near;
+    }
+  }
+
+  /**
    * A soft key from beside the lens while someone talks, as a film crew would
    * use, so faces read even against bright lanterns and sunset skies. It always
    * exists in the scene (at zero) so the light count never changes mid-scene.
@@ -606,6 +621,7 @@ export class Game {
       const target = this.backdrop ? TITLE_FOCUS : this.player.position;
       this.camera.update(dt, target, this.player.yaw, this.player.isMoving, this.time, s.world, this.settings.reduceMotion);
       this.updateFaceLight();
+      this.clearLens(s.npcs);
       this.audio.setProximity(s.musicProximity ? s.musicProximity(this.player.position) : 0);
 
       if (playing) {

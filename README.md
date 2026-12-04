@@ -47,7 +47,7 @@ models.
 | | |
 | --- | --- |
 | ![The Quiet Quarter](docs/images/quiet.jpg) | ![The clock tower roof](docs/images/tower.jpg) |
-| ![Dawn: the street gathers at the fountain](docs/images/ending.jpg) | ![The endings gallery](docs/images/gallery.jpg) |
+| ![Dawn: home to Abuela Inés](docs/images/ending.jpg) | ![The endings gallery](docs/images/gallery.jpg) |
 
 ### In the game camera (high preset)
 
@@ -79,7 +79,8 @@ They jump the rooftop, chimney, gazebo and lily-pad routes, play every
 melody, fail and retry puzzles, and check save/continue. All of them also
 require zero console errors. They load Playwright from the environment (it is not a
 project dependency) and write screenshots to `tests/e2e/output/`. Latest runs:
-**Part One 31/31, Part Two 87/87, Part Three 81/81** end-to-end checks and 67/67 unit tests passed.
+**Part One 31/31, Part Two 87/87, Part Three 81/81** end-to-end checks and 67/67 unit tests passed
+(after the character redesign, on the low preset under software rendering).
 
 You need a browser with WebGL 2. Add these to the URL if you need them:
 
