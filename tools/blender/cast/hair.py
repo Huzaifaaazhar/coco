@@ -129,7 +129,10 @@ class HairBuilder:
                         [(k / sides, i / (n - 1)), ((k + 1) / sides, i / (n - 1)), ((k + 1) / sides, (i + 1) / (n - 1)), (k / sides, (i + 1) / (n - 1))],
                     ):
                         lp[uvl].uv = tile.uv(uu, 1 - vv)
-            bm.faces.new(rings[0][::-1]) if len(rings[0]) > 2 else None
+            if len(rings[0]) > 2:
+                cap = bm.faces.new(rings[0][::-1])
+                for lp in cap.loops:
+                    lp[uvl].uv = tile.uv(0.5, 0.95)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         o = mesh_obj(name, bm)
         from .kit import shade_smooth

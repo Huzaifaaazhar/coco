@@ -330,6 +330,21 @@ class Tile:
         if h is not None:
             self.hdraw.line(p, fill=h, width=max(1, int(w_px * self.a.ss)), joint="curve")
 
+    def soft(self, u, v, ru, rv, color, alpha=0.5, blur=6, target="col"):
+        """Soft airbrushed spot (blush, shading, glow) composited onto the tile."""
+        img = self.a.img if target == "col" else self.a.emissive_layer()
+        x0, y0 = int(self.X(u - ru * 1.8)), int(self.Y(v + rv * 1.8))
+        x1, y1 = int(self.X(u + ru * 1.8)), int(self.Y(v - rv * 1.8))
+        w, h = max(2, x1 - x0), max(2, y1 - y0)
+        layer = Image.new("L", (w, h), 0)
+        d = ImageDraw.Draw(layer)
+        cx, cy = w / 2, h / 2
+        d.ellipse([cx - w / 3.6, cy - h / 3.6, cx + w / 3.6, cy + h / 3.6], fill=int(255 * alpha))
+        layer = layer.filter(ImageFilter.GaussianBlur(blur * self.a.ss))
+        col = Image.new("RGB", (w, h), hex_rgb(color) if isinstance(color, str) else color)
+        base = img.crop((x0, y0, x0 + w, y0 + h))
+        img.paste(Image.composite(col, base, layer), (x0, y0))
+
     def finish(self):
         if self.pad <= 0:
             return
@@ -367,13 +382,26 @@ class Atlas:
         S = size * ss
         self.img = Image.new("RGB", (S, S), hex_rgb(bg))
         self.himg = Image.new("L", (S, S), 128)
+        self.orm = Image.new("RGB", (S, S), (255, int(0.8 * 255), 0))
         self.draw = ImageDraw.Draw(self.img)
         self.hdraw = ImageDraw.Draw(self.himg)
+        self.odraw = ImageDraw.Draw(self.orm)
         n = size // cell
         self.free = np.ones((n, n), bool)
         self.emissive: Image.Image | None = None
 
-    def alloc(self, w_px, h_px, pad_frac=0.0) -> Tile:
+    def alloc(self, w_px, h_px, pad_frac=0.0, rough=0.82, metal=0.0) -> Tile:
+        t = self._alloc(w_px, h_px, pad_frac)
+        self.odraw.rectangle([t.px - 2 * self.ss, t.py - 2 * self.ss, t.px + t.pw + 2 * self.ss, t.py + t.ph + 2 * self.ss], fill=(255, int(rough * 255), int(metal * 255)))
+        return t
+
+    def patch(self, color, rough=0.82, metal=0.0, px=16):
+        """A flat-colour swatch; returns its UV centre."""
+        t = self.alloc(px, px, rough=rough, metal=metal)
+        t.rect(0, 0, 1, 1, hex_rgb(color) if isinstance(color, str) else color, 128)
+        return t.uv(0.5, 0.5)
+
+    def _alloc(self, w_px, h_px, pad_frac=0.0) -> Tile:
         cw = int(math.ceil(w_px * (1 + pad_frac) / self.cell))
         ch = int(math.ceil(h_px / self.cell))
         n = self.free.shape[0]
@@ -411,11 +439,44 @@ class Atlas:
         nrm = ((n * 0.5 + 0.5) * 255).astype(np.uint8)
         p_nrm = os.path.join(BUILD, f"{self.name}_nrm.png")
         Image.fromarray(nrm).save(p_nrm)
+        p_orm = os.path.join(BUILD, f"{self.name}_orm.jpg")
+        self.orm.resize(size, Image.NEAREST).save(p_orm, quality=92)
+        self.paths = (p_col, p_nrm, p_orm)
         p_em = None
         if self.emissive is not None:
             p_em = os.path.join(BUILD, f"{self.name}_em.jpg")
             self.emissive.resize(size, Image.LANCZOS).save(p_em, quality=90)
         return p_col, p_nrm, p_em
+
+    def material(self, name="Atlas", em_strength=1.0, nrm_strength=1.0):
+        """One PBR material for the whole character: colour, normal, roughness/metal (G/B), emissive."""
+        p_col, p_nrm, p_em = self.save()
+        p_orm = self.paths[2]
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        nt = m.node_tree
+        bsdf = nt.nodes["Principled BSDF"]
+        tc = nt.nodes.new("ShaderNodeTexImage")
+        tc.image = _img(p_col)
+        nt.links.new(tc.outputs["Color"], bsdf.inputs["Base Color"])
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image = _img(p_nrm, True)
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nm.inputs["Strength"].default_value = nrm_strength
+        nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+        to = nt.nodes.new("ShaderNodeTexImage")
+        to.image = _img(p_orm, True)
+        sep = nt.nodes.new("ShaderNodeSeparateColor")
+        nt.links.new(to.outputs["Color"], sep.inputs["Color"])
+        nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+        nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+        if p_em:
+            te = nt.nodes.new("ShaderNodeTexImage")
+            te.image = _img(p_em)
+            nt.links.new(te.outputs["Color"], bsdf.inputs["Emission Color"])
+            bsdf.inputs["Emission Strength"].default_value = em_strength
+        return m
 
 
 # ---------------------------------------------------------------------------

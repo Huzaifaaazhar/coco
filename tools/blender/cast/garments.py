@@ -141,8 +141,9 @@ def body_bvh(obj):
 def surface_radius(bvh, centre: Vector, axis: Vector, ang, ref: Vector, fallback):
     side = axis.cross(ref).normalized()
     d = (ref * math.cos(ang) + side * math.sin(ang)).normalized()
-    far = centre + d * 0.6
-    hit = bvh.ray_cast(far, -d, 0.6)
+    # cast outward from the axis: the first hit is the nearest surface, so
+    # limbs further out (A-posed arms beside the waist) never capture the ring
+    hit = bvh.ray_cast(centre, d, 0.6)
     if hit[0] is None:
         return fallback
     return (hit[0] - centre).length
@@ -328,7 +329,7 @@ def ribbon_on_surface(bvh, pts, name, width=0.03, thick=0.004, offset=0.006, til
         if d.length < 1e-4:
             d = Vector((0, -1, 0))
         d.normalize()
-        hit = bvh.ray_cast(c2 + d * 0.6, -d, 0.6)
+        hit = bvh.ray_cast(c2, d, 0.6)
         q = (hit[0] if hit[0] is not None else p) + d * offset
         on.append((q, d))
     bm = bmesh.new()
