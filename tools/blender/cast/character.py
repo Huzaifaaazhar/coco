@@ -184,7 +184,7 @@ class CharacterBuild:
     def build_hands(self, mitt=False, faces=520):
         b = self.b
         hands = []
-        sk_uv = self.A.patch(self.skin_col, rough=0.55)
+        sk_uv = self.A.patch(self.skin_col, rough=0.55, glow=getattr(self, "skin_glow", None))
         for s, x in ((1, ".L"), (-1, ".R")):
             sc, M = an.hand_sculpt(b, 1, mitt)
             h = sc.build(faces=faces, symmetric=False)

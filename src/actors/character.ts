@@ -145,7 +145,7 @@ export class Character {
     const playing = this.current === "Play";
     for (const p of this.props) {
       const on = this.propEnabled.get(p.group) !== false;
-      p.mesh.visible = on && (p.pose === "Play" ? playing : p.pose === "Back" ? !playing : true);
+      p.mesh.visible = on && (p.pose === "Play" ? playing : p.pose === "Back" || p.pose === "Rest" ? !playing : true);
     }
   }
 

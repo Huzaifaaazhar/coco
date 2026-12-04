@@ -190,7 +190,7 @@ def hug_ring(bvh, centre, axis, name, width=0.02, thick=0.006, offset=0.003, n=3
 # ---------------------------------------------------------------------------
 
 
-def skirt(bvh, waist_z, hem_z, name, waist_r=None, hem_r=0.3, folds=14, fold_depth=0.012, n=64, rows=14, tile=None, ry=0.85, front_lift=0.0, turns=1.0, ruffle=0.0, offset=0.004, back_bias=0.0):
+def skirt(bvh, waist_z, hem_z, name, waist_r=None, hem_r=0.3, folds=14, fold_depth=0.012, n=64, rows=14, tile=None, ry=0.85, front_lift=0.0, turns=1.0, ruffle=0.0, offset=0.004, back_bias=0.0, open_front=0.0):
     """Bell skirt: top ring hugs the body at waist_z, hem is an ellipse with radial folds."""
     bm = bmesh.new()
     uvl = uv_layer(bm)
@@ -216,11 +216,20 @@ def skirt(bvh, waist_z, hem_z, name, waist_r=None, hem_r=0.3, folds=14, fold_dep
         grid.append(row)
     for j in range(rows):
         for i in range(n):
+            if open_front > 0:
+                # coat tails: leave a wedge open at the front (a=0 is the front), widening toward the hem
+                am = 2 * math.pi * (i + 0.5) / n
+                d_front = min(am, 2 * math.pi - am)
+                if d_front < math.pi * open_front * (0.25 + 0.75 * (j + 0.5) / rows):
+                    continue
             A, B, C2, D2 = grid[j][i], grid[j][(i + 1) % n], grid[j + 1][(i + 1) % n], grid[j + 1][i]
             f = bm.faces.new((A, D2, C2, B))
             if tile:
                 for lp, (u, v) in zip(f.loops, [(i / n, 1 - j / rows), (i / n, 1 - (j + 1) / rows), ((i + 1) / n, 1 - (j + 1) / rows), ((i + 1) / n, 1 - j / rows)]):
                     lp[uvl].uv = tile.uv((u * turns) % 1.0001 if turns != 1 else u, v)
+    loose = [v for v in bm.verts if not v.link_faces]
+    if loose:
+        bmesh.ops.delete(bm, geom=loose, context="VERTS")
     o = mesh_obj(name, bm)
     sol = o.modifiers.new("sol", "SOLIDIFY")
     sol.thickness = 0.004

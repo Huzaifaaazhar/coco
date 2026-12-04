@@ -155,6 +155,7 @@ class Pose:
     def __init__(self):
         self.R: dict[str, Matrix] = {}
         self.loc = Vector()
+        self.locs: dict[str, Vector] = {}  # translations for prop_* helper bones (armature-rest axes, parent-relative)
         self.ik: list = []  # (side, target_fn(G,P)->Vector, pole, hand_dir_fn, palm_fn)
 
     def add(self, bone, x=0.0, y=0.0, z=0.0):
@@ -199,6 +200,9 @@ class Animator:
             pb.keyframe_insert("rotation_quaternion", frame=frame_no)
             if pb.name == "hips":
                 pb.location = m.inverted() @ pose.loc
+                pb.keyframe_insert("location", frame=frame_no)
+            elif pb.name.startswith("prop_"):
+                pb.location = m.inverted() @ Vector(pose.locs.get(pb.name, (0, 0, 0)))
                 pb.keyframe_insert("location", frame=frame_no)
 
     def clip(self, name, seconds, fn, step=2, loop=True):
@@ -678,6 +682,8 @@ def play_accordion(p: Persona, sk: Skeleton, centre_rest: Vector, half_w=0.16, t
         po.add("chest", 3, 0, 5 * s_(t, 1))
         po.add("head", 4 + 4 * abs(s_(t, 4)), 8 * s_(t, 1), -10 * s_(t, 1, 0.3))
         w = half_w + 0.05 * push
+        po.locs["prop_acc.L"] = Vector((w - half_w, 0, 0.015 * push))
+        po.locs["prop_acc.R"] = Vector((-(w - half_w), 0, -0.015 * push))
 
         def tgt(side):
             sx = 1 if side == ".L" else -1

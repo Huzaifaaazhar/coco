@@ -373,6 +373,37 @@ class Tile:
         self.a.himg.paste(Image.fromarray(np.clip(harr + weave, 0, 255).astype(np.uint8)), box[:2])
 
 
+def em_fill(t: "Tile", color):
+    """Fill a whole tile on the emissive layer (a faint inner glow)."""
+    from PIL import ImageDraw
+
+    d = ImageDraw.Draw(t.a.emissive_layer())
+    c = hex_rgb(color) if isinstance(color, str) else color
+    d.rectangle([t.px - 2 * t.a.ss, t.py - 2 * t.a.ss, t.px + t.pw + 2 * t.a.ss, t.py + t.ph + 2 * t.a.ss], fill=tuple(int(v) for v in c))
+
+
+class Em:
+    """Draw on the emissive layer in a tile's u,v coordinates (glowing paint)."""
+
+    def __init__(self, t: "Tile"):
+        from PIL import ImageDraw
+
+        self.t = t
+        self.d = ImageDraw.Draw(t.a.emissive_layer())
+
+    def line(self, pts, color, w_px):
+        t = self.t
+        self.d.line([(t.X(u), t.Y(v)) for u, v in pts], fill=hex_rgb(color) if isinstance(color, str) else color, width=max(1, int(w_px * t.a.ss)), joint="curve")
+
+    def ellipse(self, u, v, ru, rv, color):
+        t = self.t
+        self.d.ellipse([t.X(u - ru), t.Y(v + rv), t.X(u + ru), t.Y(v - rv)], fill=hex_rgb(color) if isinstance(color, str) else color)
+
+    def poly(self, pts, color):
+        t = self.t
+        self.d.polygon([(t.X(u), t.Y(v)) for u, v in pts], fill=hex_rgb(color) if isinstance(color, str) else color)
+
+
 class Atlas:
     def __init__(self, name, size=1024, cell=32, ss=2, bg="#808080"):
         self.name = name
@@ -395,10 +426,12 @@ class Atlas:
         self.odraw.rectangle([t.px - 2 * self.ss, t.py - 2 * self.ss, t.px + t.pw + 2 * self.ss, t.py + t.ph + 2 * self.ss], fill=(255, int(rough * 255), int(metal * 255)))
         return t
 
-    def patch(self, color, rough=0.82, metal=0.0, px=16):
-        """A flat-colour swatch; returns its UV centre."""
+    def patch(self, color, rough=0.82, metal=0.0, px=16, glow=None):
+        """A flat-colour swatch; returns its UV centre. `glow` also fills the emissive layer."""
         t = self.alloc(px, px, rough=rough, metal=metal)
         t.rect(0, 0, 1, 1, hex_rgb(color) if isinstance(color, str) else color, 128)
+        if glow:
+            em_fill(t, glow)
         return t.uv(0.5, 0.5)
 
     def _alloc(self, w_px, h_px, pad_frac=0.0) -> Tile:
