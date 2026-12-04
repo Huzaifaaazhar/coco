@@ -50,6 +50,52 @@ function speckle(g: CanvasRenderingContext2D, w: number, h: number, n: number, a
   }
 }
 
+const normalCache = new Map<string, THREE.Texture>();
+
+/**
+ * Tangent-space normal map derived from a procedural texture's luminance
+ * (brighter = raised), so plaster, cobbles, tiles and wood catch the light
+ * with real relief instead of reading as flat colour.
+ */
+export function normalMapFor(src: THREE.Texture, strength = 2): THREE.Texture | null {
+  const img = src.image as HTMLCanvasElement | undefined;
+  if (!img || !(img as HTMLCanvasElement).getContext) return null;
+  const hit = normalCache.get(src.uuid);
+  if (hit) return hit;
+  const w = img.width;
+  const h = img.height;
+  const data = img.getContext("2d")!.getImageData(0, 0, w, h).data;
+  const lum = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) lum[i] = (data[i * 4] * 0.3 + data[i * 4 + 1] * 0.59 + data[i * 4 + 2] * 0.11) / 255;
+  // one box-blur pass so the relief reads as form rather than pixel noise
+  const bl = new Float32Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let a = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) a += lum[((y + dy + h) % h) * w + ((x + dx + w) % w)];
+      bl[y * w + x] = a / 9;
+    }
+  const [c, g] = canvas(w, h);
+  const out = g.createImageData(w, h);
+  const H = (x: number, y: number) => bl[((y + h) % h) * w + ((x + w) % w)];
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const dx = (H(x + 1, y - 1) + 2 * H(x + 1, y) + H(x + 1, y + 1) - H(x - 1, y - 1) - 2 * H(x - 1, y) - H(x - 1, y + 1)) * strength;
+      const dy = (H(x - 1, y + 1) + 2 * H(x, y + 1) + H(x + 1, y + 1) - H(x - 1, y - 1) - 2 * H(x, y - 1) - H(x + 1, y - 1)) * strength;
+      const l = Math.hypot(dx, dy, 1);
+      const i = (y * w + x) * 4;
+      out.data[i] = ((-dx / l) * 0.5 + 0.5) * 255;
+      out.data[i + 1] = ((dy / l) * 0.5 + 0.5) * 255;
+      out.data[i + 2] = ((1 / l) * 0.5 + 0.5) * 255;
+      out.data[i + 3] = 255;
+    }
+  g.putImageData(out, 0, 0);
+  const t = finish(c, true, false);
+  t.repeat.copy(src.repeat);
+  normalCache.set(src.uuid, t);
+  return t;
+}
+
 /** Neutral plaster (tinted by the material colour): soft blotches, brush strokes, hairline cracks. */
 export function plasterTexture(): THREE.Texture {
   const key = "plaster";
@@ -101,6 +147,7 @@ export function plasterTexture(): THREE.Texture {
   }
   speckle(g, 512, 512, 5000, 0.12);
   const t = finish(c);
+  t.userData.relief = 1.6;
   cache.set(key, t);
   return t;
 }
@@ -135,6 +182,7 @@ export function tileTexture(): THREE.Texture {
     }
   speckle(g, 512, 512, 6000, 0.15);
   const t = finish(c);
+  t.userData.relief = 2.2;
   cache.set(key, t);
   return t;
 }
@@ -181,6 +229,7 @@ export function cobbleTexture(): THREE.Texture {
   }
   speckle(g, 512, 512, 7000, 0.18);
   const t = finish(c);
+  t.userData.relief = 3.0;
   cache.set(key, t);
   return t;
 }
@@ -213,6 +262,7 @@ export function woodTexture(): THREE.Texture {
   }
   speckle(g, 256, 512, 2000, 0.12);
   const t = finish(c);
+  t.userData.relief = 1.8;
   cache.set(key, t);
   return t;
 }

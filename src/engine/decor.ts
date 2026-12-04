@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { FestiveColours, Palette } from "../config/palette";
-import { box, cyl, glow, mat, plaster, sphere } from "./kit";
+import { box, cyl, glow, mat, mesh, plaster, sphere } from "./kit";
 import { glowTexture, papelTexture, petalTexture, rand, setSeed, windowTexture } from "./textures";
 
 /** Things that animate every frame register here. */
@@ -409,7 +409,11 @@ export function building(spec: BuildingSpec): THREE.Group {
   box(g, along + 0.12, 0.12, depth + 0.12, mat(Palette.cream), 0, spec.h - 0.12, 0);
   const front = depth / 2;
   const floors = spec.floors ?? Math.max(1, Math.round(spec.h / 3));
-  const winM = new THREE.MeshStandardMaterial({ map: windowTexture(), emissive: 0xffffff, emissiveMap: windowTexture(), emissiveIntensity: 1.1, roughness: 0.4 });
+  const winM = new THREE.MeshStandardMaterial({ map: windowTexture(), emissive: 0xffffff, emissiveMap: windowTexture(), emissiveIntensity: 1.25, roughness: 0.4 });
+  const revealM = plaster(shadeHex(spec.wall, 0.62));
+  const keyM = plaster(Palette.cream);
+  const archGeo = new THREE.CylinderGeometry(0.575, 0.575, 0.16, 16, 1, false, -Math.PI / 2, Math.PI);
+  const spillMat = new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffb060, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending });
   const darkWin = mat(Palette.twilightDeep, { rough: 0.3 });
   const cols = Math.max(1, Math.floor(along / 2.2));
   const doorCol = Math.floor(cols / 2);
@@ -426,10 +430,24 @@ export function building(spec: BuildingSpec): THREE.Group {
       }
       const wy = y + (f === 0 ? 1.5 : spec.h / floors / 2 + 0.2);
       const lit = rand() < (spec.windowsLit ?? 0.6);
-      box(g, 1.05, 1.45, 0.1, trimM, x, wy, front + 0.03);
-      box(g, 0.8, 1.2, 0.1, lit ? winM : darkWin, x, wy, front + 0.06);
+      // deep plaster reveal, painted frame, arched lintel with a keystone
+      for (const sx of [-1, 1]) box(g, 0.15, 1.55, 0.18, trimM, x + sx * 0.5, wy, front + 0.09);
+      box(g, 1.15, 0.15, 0.18, trimM, x, wy + 0.7, front + 0.09);
+      box(g, 1.15, 0.15, 0.2, trimM, x, wy - 0.7, front + 0.1);
+      box(g, 0.86, 1.26, 0.04, revealM, x, wy, front + 0.02);
+      box(g, 0.8, 1.2, 0.04, lit ? winM : darkWin, x, wy, front + 0.045);
+      const arch = mesh(archGeo, trimM, x, wy + 0.77, front + 0.06, { parent: g });
+      arch.rotation.x = -Math.PI / 2;
+      box(g, 0.16, 0.2, 0.2, keyM, x, wy + 1.27, front + 0.1);
+      if (lit) {
+        // warm light spilling out of the room into the street haze
+        const spill = new THREE.Sprite(spillMat);
+        spill.position.set(x, wy - 0.1, front + 0.5);
+        spill.scale.set(2.2, 2.0, 1);
+        g.add(spill);
+      }
       // shutters
-      for (const s of [-1, 1]) box(g, 0.32, 1.25, 0.05, mat(spec.trim === Palette.teal ? Palette.rose : Palette.teal, { rough: 0.8 }), x + s * 0.62, wy, front + 0.09);
+      for (const s of [-1, 1]) box(g, 0.32, 1.25, 0.05, mat(spec.trim === Palette.teal ? Palette.rose : Palette.teal, { rough: 0.8 }), x + s * 0.76, wy, front + 0.06);
       box(g, 1.2, 0.08, 0.25, mat(Palette.cream), x, wy - 0.74, front + 0.12);
       if (f > 0 && spec.balcony && c % 2 === 0) {
         box(g, 1.6, 0.12, 0.7, mat(Palette.stoneDark), x, wy - 0.8, front + 0.35);
@@ -445,6 +463,21 @@ export function building(spec: BuildingSpec): THREE.Group {
         for (let k = 0; k < 5; k++) sphere(g, 0.08, mat(Palette.marigold, { emissive: Palette.marigoldDeep, emissiveIntensity: 0.4 }), x - 0.36 + k * 0.18, wy - 0.7, front + 0.2);
       }
     }
+  }
+  // painted frieze under the cornice: a stencilled row of diamonds and dots
+  const friezeCols = [Palette.teal, Palette.rose, Palette.marigold, Palette.cream];
+  const fd = new THREE.BoxGeometry(0.16, 0.16, 0.03);
+  for (let i = 0; i < Math.floor(along / 0.42); i++) {
+    const m = mesh(fd, mat(friezeCols[i % friezeCols.length], { rough: 0.8 }), -along / 2 + 0.21 + i * 0.42, spec.h - 0.42, front + 0.015, { parent: g, cast: false });
+    m.rotation.z = Math.PI / 4;
+  }
+  box(g, along, 0.05, 0.03, mat(Palette.cream), 0, spec.h - 0.27, front + 0.015, { cast: false });
+  box(g, along, 0.05, 0.03, mat(Palette.cream), 0, spec.h - 0.57, front + 0.015, { cast: false });
+  // punched-tin wall lanterns between the ground-floor windows
+  for (let c = 0; c < cols - 1; c++) {
+    if (rand() < 0.45) continue;
+    const x = -along / 2 + (along / cols) * (c + 1);
+    wallLantern(g, x, 2.55, front);
   }
   if (spec.roof === "tile") {
     const roofM = mat(Palette.terracotta, { rough: 0.85 });
@@ -468,6 +501,32 @@ export function building(spec: BuildingSpec): THREE.Group {
       box(g, 0.5, 0.35, 0.3, wallM, -along / 2 + 0.4 + c * 0.8, spec.h + 0.33, front - 0.1);
     }
   }
+  return g;
+}
+
+function shadeHex(hex: number, f: number): number {
+  const c = new THREE.Color(hex).multiplyScalar(f);
+  return c.getHex();
+}
+
+/** Bracketed tin lantern with a candle glow, mounted on a facade (local +z out). */
+export function wallLantern(parent: THREE.Object3D, x: number, y: number, front: number): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(x, y, front);
+  parent.add(g);
+  const iron = mat(Palette.shadow, { metal: 0.6, rough: 0.5 });
+  box(g, 0.05, 0.05, 0.38, iron, 0, 0.18, 0.19);
+  box(g, 0.04, 0.22, 0.04, iron, 0, 0.06, 0.02);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.3, 8), glow(0xffb24a, 2.4));
+  body.position.set(0, -0.02, 0.36);
+  g.add(body);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.14, 8), mat(Palette.mustard, { metal: 0.7, rough: 0.35 }));
+  cap.position.set(0, 0.19, 0.36);
+  g.add(cap);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffa040, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+  halo.position.set(0, -0.02, 0.4);
+  halo.scale.setScalar(1.3);
+  g.add(halo);
   return g;
 }
 

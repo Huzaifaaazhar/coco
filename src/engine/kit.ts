@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Palette } from "../config/palette";
-import { plasterTexture } from "./textures";
+import { normalMapFor, plasterTexture } from "./textures";
 
 /**
  * Building blocks for hand-assembled scenes: cached materials, world-scaled
@@ -40,6 +40,14 @@ export function mat(color: number, o: MatOpts = {}): THREE.MeshStandardMaterial 
       alphaTest: o.alphaTest ?? 0,
       flatShading: o.flat ?? false,
     });
+    const relief = o.map?.userData?.relief as number | undefined;
+    if (relief && o.map) {
+      const n = normalMapFor(o.map, relief);
+      if (n) {
+        m.normalMap = n;
+        m.normalScale.set(1, 1);
+      }
+    }
     matCache.set(key, m);
   }
   return m;

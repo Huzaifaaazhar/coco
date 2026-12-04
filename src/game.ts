@@ -604,6 +604,11 @@ export class Game {
       if (inGame && this.dirty && this.saveTimer > 2 && (playing || this.mode === "lesson")) this.saveNow();
     }
 
+    if (this.player) {
+      // keep the player (or the person they're talking to) in the focal plane
+      const f = this.talkingTo ? this.talkingTo.headPosition : this.player.position.clone().setY(this.player.position.y + 1.1);
+      this.renderer.focusDistance = this.camera.camera.position.distanceTo(f);
+    }
     this.renderer.render(s.scene, this.camera.camera);
     this.input.endFrame();
   }

@@ -4,6 +4,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
 import type { Quality } from "../systems/save";
 
 /** Colour grade + vignette — the "global volume" of the look. */
@@ -14,16 +15,27 @@ const GradeShader = {
     saturation: { value: 1.1 },
     warmth: { value: 0.03 },
     fade: { value: 0 },
+    /** Split-tone: cool violet into the shadows, warm amber into the highlights. */
+    split: { value: 1 },
+    contrast: { value: 0.14 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: `
     uniform sampler2D tDiffuse; uniform float vignette; uniform float saturation; uniform float warmth; uniform float fade;
+    uniform float split; uniform float contrast;
     varying vec2 vUv;
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
       float l = dot(c.rgb, vec3(0.299,0.587,0.114));
       c.rgb = mix(vec3(l), c.rgb, saturation);
       c.r += warmth * 0.6; c.b -= warmth * 0.4;
+      // split-tone: night-blue shadows, candle-warm highlights
+      vec3 cool = vec3(0.86, 0.9, 1.16);
+      vec3 warm = vec3(1.07, 0.99, 0.86);
+      c.rgb *= mix(vec3(1.0), mix(cool, warm, smoothstep(0.04, 0.7, l)), split);
+      // gentle filmic S-curve
+      vec3 sc = clamp(c.rgb, 0.0, 1.0);
+      c.rgb = mix(c.rgb, sc * sc * (3.0 - 2.0 * sc), contrast);
       vec2 d = vUv - 0.5;
       float v = smoothstep(0.85, 0.2, length(d * vec2(1.15, 1.0)));
       c.rgb *= mix(1.0 - vignette, 1.0, v);
@@ -37,6 +49,7 @@ export class Renderer {
   private composer: EffectComposer | null = null;
   private renderPass: RenderPass | null = null;
   private bloom: UnrealBloomPass | null = null;
+  private bokeh: BokehPass | null = null;
   readonly grade = new ShaderPass(GradeShader);
   quality: Quality;
   /** Lower the resolution a little when frames are slow, and raise it again when there is headroom. */
@@ -73,6 +86,11 @@ export class Renderer {
       this.composer.addPass(this.renderPass);
       this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), q === "high" ? 0.55 : 0.45, 0.55, 0.92);
       this.composer.addPass(this.bloom);
+      if (q === "high") {
+        // shallow depth of field on the player: the festival behind softens like a long lens
+        this.bokeh = new BokehPass(new THREE.Scene(), new THREE.PerspectiveCamera(), { focus: 4, aperture: 0.0016, maxblur: 0.005 });
+        this.composer.addPass(this.bokeh);
+      } else this.bokeh = null;
       this.composer.addPass(new OutputPass());
       this.composer.addPass(this.grade);
     }
@@ -142,10 +160,22 @@ export class Renderer {
     r.setRenderTarget(prev);
   }
 
+  /** Distance from the camera to whatever should be sharp (normally the player). */
+  focusDistance = 4;
+
   render(scene: THREE.Scene, camera: THREE.Camera): void {
     if (this.composer && this.renderPass) {
       this.renderPass.scene = scene;
       this.renderPass.camera = camera;
+      if (this.bokeh) {
+        const b = this.bokeh as unknown as { scene: THREE.Scene; camera: THREE.Camera; uniforms: Record<string, { value: number }> };
+        b.scene = scene;
+        b.camera = camera;
+        b.uniforms.focus.value = this.focusDistance;
+        const pc = camera as THREE.PerspectiveCamera;
+        b.uniforms.nearClip.value = pc.near;
+        b.uniforms.farClip.value = pc.far;
+      }
       this.composer.render();
     } else {
       this.renderer.render(scene, camera);
