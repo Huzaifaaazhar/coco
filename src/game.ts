@@ -828,8 +828,14 @@ export class Game {
       this.dialogue.el.classList.toggle("memory", memory);
       this.dialogue.showLine(v.line, this.key("interact"));
       const npc = this.talkingTo;
-      if (npc && v.line.speaker && v.line.speaker === npc.name) npc.emote(v.line.anim);
-      else if (v.line.speaker === "Nico" && v.line.anim) this.player.char.playOnce(v.line.anim, "Idle");
+      if (npc && v.line.speaker && v.line.speaker === npc.name) {
+        npc.emote(v.line.anim);
+        npc.char.speak(v.line.text);
+      } else if (v.line.speaker === "Nico") {
+        if (v.line.anim) this.player.char.playOnce(v.line.anim, "Idle");
+        this.player.char.speak(v.line.text);
+      }
+      this.player.char.lookTarget = npc ? npc.headPosition : null;
     } else {
       this.dialogue.showChoices(v.choices);
     }
@@ -858,6 +864,7 @@ export class Game {
     this.dialogue.el.classList.remove("memory");
     this.talkingTo?.stopTalking();
     this.talkingTo = null;
+    this.player.char.lookTarget = null;
     this.runner = null;
     this.camera.setFocus(null);
     if (this.mode === "dialogue") {

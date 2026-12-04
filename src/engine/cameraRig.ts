@@ -11,8 +11,11 @@ export interface CameraProfile {
 }
 
 export const CAMERA_PROFILES: Record<"interior" | "exterior", CameraProfile> = {
-  interior: { distance: 3.7, height: 1.5, shoulder: 0.3, fov: 60, minPitch: -0.15, maxPitch: 0.95 },
-  exterior: { distance: 5.6, height: 1.6, shoulder: 0.45, fov: 55, minPitch: -0.35, maxPitch: 1.05 },
+  // Framed for a 1.38 m lead: pivot near shoulder height, a longer lens and a
+  // low, slightly rising angle so the character fills the lower third and the
+  // festival depth reads behind them.
+  interior: { distance: 3.2, height: 1.22, shoulder: 0.34, fov: 50, minPitch: -0.2, maxPitch: 0.95 },
+  exterior: { distance: 4.5, height: 1.3, shoulder: 0.5, fov: 48, minPitch: -0.35, maxPitch: 1.05 },
 };
 
 /**
@@ -24,7 +27,7 @@ export const CAMERA_PROFILES: Record<"interior" | "exterior", CameraProfile> = {
 export class CameraRig {
   readonly camera: THREE.PerspectiveCamera;
   yaw = 0;
-  pitch = 0.32;
+  pitch = 0.24;
   private profile: CameraProfile = CAMERA_PROFILES.exterior;
   private armLength = 5;
   private focus = new THREE.Vector3();
@@ -89,13 +92,14 @@ export class CameraRig {
     }
 
     const desiredFocus = target.clone().add(new THREE.Vector3(0, p.height, 0));
-    if (this.focusTarget) desiredFocus.lerp(this.focusTarget.clone().setY(desiredFocus.y), 0.5 * this.dialogBlend);
+    if (this.focusTarget) desiredFocus.lerp(this.focusTarget.clone().setY(Math.max(desiredFocus.y, this.focusTarget.y - 0.1)), 0.5 * this.dialogBlend);
     // damped focus: the camera settles instead of snapping
     this.focus.x = THREE.MathUtils.damp(this.focus.x, desiredFocus.x, 10, dt);
     this.focus.y = THREE.MathUtils.damp(this.focus.y, desiredFocus.y, 7, dt);
     this.focus.z = THREE.MathUtils.damp(this.focus.z, desiredFocus.z, 10, dt);
 
-    const dist = p.distance * this.zoom * (1 - 0.25 * this.dialogBlend);
+    // conversations pull in to a two-shot where faces and expressions read
+    const dist = p.distance * this.zoom * (1 - 0.42 * this.dialogBlend);
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
     const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     const pivot = this.focus.clone().addScaledVector(right, p.shoulder * (1 - this.dialogBlend * 0.5));

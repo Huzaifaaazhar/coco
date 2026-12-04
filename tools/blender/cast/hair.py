@@ -227,7 +227,7 @@ def _frames(path, centre, flat_up=None):
     return out
 
 
-def braid(hb: HairBuilder, pts, width, lobes=10, ribbon=None):
+def braid(hb: HairBuilder, pts, width, lobes=10, ribbon=None, centre=None):
     """Three-strand braid: alternating tilted lobes along a path (head units)."""
     P = _catmull([hb.c + Vector(p) * hb.H for p in pts], lobes * 2)
     n = len(P)
@@ -236,11 +236,15 @@ def braid(hb: HairBuilder, pts, width, lobes=10, ribbon=None):
         a, b2 = P[i], P[min(i + 2, n - 1)]
         mid = (a + b2) / 2
         tan = (b2 - a).normalized()
-        side = tan.cross(Vector((0, -1, 0))).normalized()
+        # lobes alternate across the braid while lying on the scalp (never sticking up off it)
+        out = (mid - (centre if centre is not None else hb.c)).normalized()
+        side = tan.cross(out)
         if side.length < 0.1:
             side = Vector((1, 0, 0))
+        side.normalize()
         w = width * hb.H * (1 - 0.55 * t)
         off = side * (w * 0.35 * (1 if (i // 2) % 2 else -1))
-        q = Vector((1, 0, 0)).rotation_difference((tan + side * (0.6 if (i // 2) % 2 else -0.6)).normalized())
-        hb.sc.ellipsoid(mid + off, ((b2 - a).length * 0.75, w * 0.5, w * 0.42), "vol", rot=q)
+        ax = (tan + side * (0.6 if (i // 2) % 2 else -0.6)).normalized()
+        q = Matrix((ax, out.cross(ax).normalized(), out)).transposed().to_quaternion() if abs(ax.dot(out)) < 0.95 else Vector((1, 0, 0)).rotation_difference(ax)
+        hb.sc.ellipsoid(mid + off, ((b2 - a).length * 0.75, w * 0.5, w * 0.36), "vol", rot=q)
     return P[-1]

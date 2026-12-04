@@ -88,6 +88,8 @@ export class Npc {
 
   stopTalking(): void {
     this.talking = false;
+    this.char.talking = false;
+    this.char.speak("");
     this.char.play(this.base, 0.4);
   }
 

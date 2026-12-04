@@ -53,8 +53,13 @@ export class Player {
     this.char.play("Idle", 0);
     this.guitar = guitarrita();
     this.guitar.visible = false;
-    this.mountGuitar(true);
+    // Sculpted rigs carry their own guitar (back + playing poses, switched by the clip)
+    this.embeddedGuitar = this.char.hasProp("Guitar");
+    if (this.embeddedGuitar) this.char.setPropEnabled("Guitar", false);
+    else this.mountGuitar(true);
   }
+
+  private readonly embeddedGuitar: boolean;
 
   get root(): THREE.Group {
     return this.char.root;
@@ -62,10 +67,15 @@ export class Player {
 
   setGuitarVisible(v: boolean): void {
     this.hasGuitar = v;
-    this.guitar.visible = v;
+    if (this.embeddedGuitar) this.char.setPropEnabled("Guitar", v);
+    else this.guitar.visible = v;
   }
 
   private mountGuitar(onBack: boolean): void {
+    if (this.embeddedGuitar) {
+      this.guitarOnBack = onBack;
+      return;
+    }
     this.char.detach(this.guitar);
     this.guitarOnBack = onBack;
     if (onBack) this.char.attach(this.guitar, "chest", [0.02, -0.12, -0.17], [0, Math.PI, 0.5]);

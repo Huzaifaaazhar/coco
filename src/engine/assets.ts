@@ -47,6 +47,15 @@ export class Assets {
             m.castShadow = true;
             m.receiveShadow = true;
             m.frustumCulled = false; // skinned bounds don't follow animation
+            // Face details (brows, lids, lips) sit a hair above the skin: bias them forward
+            if (/^(Brows|Mouth|Lids)$/.test(m.name)) {
+              const c = (m.material as THREE.MeshStandardMaterial).clone();
+              c.polygonOffset = true;
+              c.polygonOffsetFactor = -1;
+              c.polygonOffsetUnits = -2;
+              m.material = c;
+              m.castShadow = false;
+            }
             enhanceCharacterMaterial(m.material as THREE.MeshStandardMaterial);
           }
         });
