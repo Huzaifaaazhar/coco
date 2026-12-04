@@ -82,8 +82,10 @@ kbd {
 }
 
 /* ---------------------------------------------------------------- HUD */
+/* the objective and the waypoint stack, so a larger text size never makes them overlap */
+#hud-left { position: absolute; top: 1.2rem; left: 1.2rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.55rem; max-width: 26rem; pointer-events: none; }
 #objective {
-  position: absolute; top: 1.2rem; left: 1.2rem; max-width: 26rem;
+  position: relative; max-width: 26rem;
   padding: 0.8rem 1.1rem 0.9rem;
   background: linear-gradient(90deg, rgba(15, 18, 51, 0.82), rgba(15, 18, 51, 0.35));
   border-left: 4px solid var(--marigold);
@@ -97,8 +99,9 @@ kbd {
 #objective.flash { animation: objflash 1.2s ease; }
 @keyframes objflash { 0% { transform: translateX(-12px); box-shadow: 0 0 0 rgba(255,154,31,0); } 30% { transform: translateX(0); box-shadow: 0 0 40px rgba(255,154,31,0.6); } 100% { box-shadow: 0 0 0 rgba(255,154,31,0); } }
 
+#hud-right { position: absolute; top: 1.2rem; right: 1.2rem; display: flex; flex-direction: column; align-items: flex-end; gap: 0.6rem; max-width: 46%; }
 #hud-keys {
-  position: absolute; top: 1.2rem; right: 1.2rem; text-align: right; font-size: 0.8rem; opacity: 0.75; line-height: 1.9;
+  position: relative; text-align: right; font-size: 0.8rem; opacity: 0.75; line-height: 1.9;
   text-shadow: 0 1px 3px #000;
 }
 
@@ -121,7 +124,7 @@ kbd {
 }
 #hint.show { opacity: 1; }
 
-#toasts { position: absolute; right: 1.2rem; top: 5.5rem; display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-end; }
+#toasts { position: relative; display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-end; }
 .toast {
   display: flex; align-items: center; gap: 0.8rem; min-width: 18rem; max-width: 24rem;
   padding: 0.7rem 1rem; border-radius: 14px;
@@ -270,7 +273,7 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 
 /* ---------------------------------------------------------------- Part Two */
 #waypoint {
-  position: absolute; left: 1.2rem; top: 8.6rem; display: flex; gap: 0.55rem; align-items: center;
+  position: relative; display: flex; gap: 0.55rem; align-items: center;
   background: rgba(15,18,51,0.62); padding: 0.3rem 0.9rem 0.3rem 0.5rem; border-radius: 999px;
   border: 1px solid rgba(255,199,90,0.35); font-size: 0.9rem; max-width: 24rem;
 }

@@ -47,7 +47,7 @@ models.
 | | |
 | --- | --- |
 | ![The Quiet Quarter](docs/images/quiet.jpg) | ![The clock tower roof](docs/images/tower.jpg) |
-| ![Sing It Whole](docs/images/ending.jpg) | ![The endings gallery](docs/images/gallery.jpg) |
+| ![Dawn: the street gathers at the fountain](docs/images/ending.jpg) | ![The endings gallery](docs/images/gallery.jpg) |
 
 ## Running it
 

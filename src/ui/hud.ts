@@ -54,7 +54,7 @@ export class Hud {
     this.lesson = h("div", { id: "lesson", class: "panel papel-edge", hidden: true });
     this.chapter = h("div", { id: "chapter-card" });
     this.fade = h("div", { id: "fade" });
-    this.root = h("div", { id: "hud" }, this.objective, this.waypoint, this.keys, this.prompt, this.hintEl, this.toasts, this.notebar, this.lesson, this.chapter, this.captions);
+    this.root = h("div", { id: "hud" }, h("div", { id: "hud-left" }, this.objective, this.waypoint), h("div", { id: "hud-right" }, this.keys, this.toasts), this.prompt, this.hintEl, this.notebar, this.lesson, this.chapter, this.captions);
     parent.append(this.root, this.fade);
   }
 
