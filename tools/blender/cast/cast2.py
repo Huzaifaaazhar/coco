@@ -212,7 +212,9 @@ def paloma():
     tunic.finish()
     legs = of.cloth(cb, 0.34, 0.9, "#4A2A2E", seed=44)
     legs.finish()
-    tags = of.dress(cb, tunic, tunic, legs, upper=0.35, lower=0.0)
+    seat = of.cloth(cb, 0.5, 0.3, "#C2306E", seed=44)
+    seat.finish()
+    tags = of.dress(cb, tunic, tunic, legs, upper=0.35, lower=0.0, pelvis=seat)
     # tunic hem flares over the skirt top
     hem = gm.shell(cb.body, cb.body_sculpt, tags, lambda tag, c: tag == "torso" and c.z > hz - 0.0, "Tunic", offset=0.007, thickness=0.004,
                    tile=tunic, axis=((0, 0, hz - 0.02), (0, 0, nz + 0.02)), flare=0.18, flare_from=hz + 0.12)
@@ -230,7 +232,7 @@ def paloma():
     tx.vine(sk_t, 0.08, 0.025, MARIG, LEAF, n_waves=7, leaf_size=0.05, aspect=0.9 / 0.58)
     sk_t.finish()
     hem_z = 0.3
-    skirt = gm.skirt(cb.body_bvh, hz + 0.05, hem_z, "Skirt", hem_r=0.3, folds=13, fold_depth=0.02, n=64, rows=14, tile=sk_t, turns=2, ry=1.0, offset=0.008)
+    skirt = gm.skirt(cb.body_bvh, hz + 0.05, hem_z, "Skirt", hem_r=0.3, folds=13, fold_depth=0.02, n=64, rows=14, tile=sk_t, turns=2, ry=1.0, offset=0.014)
     cb.add(skirt, ("fn", of.long_weights(cb, hz + 0.05, hem_z, follow=0.8)))
     # bracelets
     br_t = A.alloc(128, 24, rough=0.4, metal=0.6)
@@ -275,7 +277,7 @@ def paloma():
     tx.band_zigzag(band_t, 0.5, 0.6, "#B0452E", n=20, w=1.5)
     band_t.finish()
     hv = bvh_of(vol)
-    band = gm.hug_ring(hv, body.hc + Vector((0, 0.02 * H, 0.36 * H)), Vector((0, 0.42, 1)), "Headband", width=0.022, thick=0.006, offset=0.002, tile=band_t, n=36)
+    band = gm.hug_ring(hv, body.hc + Vector((0, 0.02 * H, 0.36 * H)), Vector((0, 0.42, 1)), "Headband", width=0.022, thick=0.006, offset=0.002, tile=band_t, n=36, outside=True)
     cb.add(band, "head")
     pet, ctr = marigold_tiles(A)
     fl = gm.blossom(body.hc + Vector((0.36 * H, -0.06 * H, 0.34 * H)), (1, -0.4, 0.4), 0.04, pet, ctr, "marigold", "HairFlower")

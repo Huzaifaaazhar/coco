@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { Palette } from "../config/palette";
-import { guitarrita } from "../actors/props";
 import type { Npc } from "../actors/npc";
 import { Candles, paperLantern } from "../engine/decor";
 import { batchStatic, box, cyl, mat } from "../engine/kit";
@@ -407,8 +406,6 @@ export function buildQuiet(ctx: GameContext): GameScene {
 
   // ---------------------------------------------------------------- characters
   const celestina = addNpc(ctx, d, "celestina", { id: "celestina", name: "Celestina", position: QUIET.celestina.clone().setY(0.2), yaw: Math.PI, base: "Play" }, { tint: () => {} });
-  const celGuitar = guitarrita();
-  celestina.char.attach(celGuitar, "chest", [0.05, -0.18, 0.22], [0, 0, -0.5]);
   const amaliaStart = st.has("amalia_walks") ? QUIET.amaliaAtGate : QUIET.amalia;
   if (st.has("amalia_walks")) st.set("amalia_at_gate");
   const amalia = addNpc(ctx, d, "amalia", { id: "amalia", name: "Amalia", position: amaliaStart.clone(), yaw: 0, base: "Idle" }, { tint: () => {}, collide: false });

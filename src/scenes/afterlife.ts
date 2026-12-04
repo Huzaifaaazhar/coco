@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { FestiveColours, Palette } from "../config/palette";
 import { Npc } from "../actors/npc";
-import { lantern } from "../actors/props";
 import { Candles, Marigolds, PapelPicado, PetalDrift, StringLights, type Updatable, building, paperLantern } from "../engine/decor";
 import { batchStatic, box, crate, cyl, glow, mat, plaster, sphere } from "../engine/kit";
 import { CollisionWorld, type Collider } from "../engine/physics";
@@ -486,7 +485,6 @@ export function buildAfterlife(ctx: GameContext): GameScene {
   // ---------------------------------------------------------------- characters
   const A = ctx.assets;
   const ofelio = new Npc(A.character("warden_ofelio"), { id: "ofelio", name: "Warden Ofelio", position: new THREE.Vector3(3.9, 0, -R + 2.6), yaw: -2.6 });
-  ofelio.char.attach(lantern(), "hand.L", [0, -0.12, 0.05], [0, 0, 0], true);
   const marisol = new Npc(A.character("marisol"), { id: "marisol", name: "Marisol", position: new THREE.Vector3(9.0, 0, 2.6), yaw: -1.9, base: st.has("marisol_restored") ? "Dance" : "Sad" });
   const tintSpirit = (shift: number) => (m: THREE.MeshStandardMaterial) => {
     if (m.name.startsWith("Cloth") || m.name === "Ribbon" || m.name === "Flower") m.color.offsetHSL(shift, 0, 0);
@@ -494,8 +492,8 @@ export function buildAfterlife(ctx: GameContext): GameScene {
   const spirits = [
     new Npc(A.character("spirit_stout"), { id: "sp1", name: "Spirit", position: new THREE.Vector3(-3.2, 0, 3.2), yaw: 0.6, base: "Dance", facePlayer: false }),
     new Npc(A.character("spirit_dancer"), { id: "sp2", name: "Spirit", position: new THREE.Vector3(-1.4, 0, 4.4), yaw: -2.4, base: "Dance", facePlayer: false }),
-    new Npc(A.character("spirit_dancer", tintSpirit(0.4)), { id: "sp3", name: "Spirit", position: new THREE.Vector3(3.0, 0, 5.0), yaw: -2.0, base: "Dance", facePlayer: false }),
-    new Npc(A.character("spirit_stout", tintSpirit(0.6)), {
+    new Npc(A.character("spirit_brass", tintSpirit(0.4)), { id: "sp3", name: "Spirit", position: new THREE.Vector3(3.0, 0, 5.0), yaw: -2.0, base: "Dance", facePlayer: false }),
+    new Npc(A.character("spirit_elder", tintSpirit(0.6)), {
       id: "sp4",
       name: "Spirit",
       position: new THREE.Vector3(-6, 0, 8),

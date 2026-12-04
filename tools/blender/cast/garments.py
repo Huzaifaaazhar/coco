@@ -138,9 +138,12 @@ def body_bvh(obj):
     return t
 
 
-def surface_radius(bvh, centre: Vector, axis: Vector, ang, ref: Vector, fallback):
+def surface_radius(bvh, centre: Vector, axis: Vector, ang, ref: Vector, fallback, outside=False):
     side = axis.cross(ref).normalized()
     d = (ref * math.cos(ang) + side * math.sin(ang)).normalized()
+    if outside:  # shells (hair): cast inward from beyond, keep the outer surface
+        hit = bvh.ray_cast(centre + d * 0.6, -d, 0.6)
+        return fallback if hit[0] is None else (hit[0] - centre).length
     # cast outward from the axis: the first hit is the nearest surface, so
     # limbs further out (A-posed arms beside the waist) never capture the ring
     hit = bvh.ray_cast(centre, d, 0.6)
@@ -149,7 +152,7 @@ def surface_radius(bvh, centre: Vector, axis: Vector, ang, ref: Vector, fallback
     return (hit[0] - centre).length
 
 
-def hug_ring(bvh, centre, axis, name, width=0.02, thick=0.006, offset=0.003, n=32, tile=None, fallback=0.05, bulge=0.5, droop=0.0, front_ref=Vector((0, -1, 0)), roll=0.0, scallop=0.0):
+def hug_ring(bvh, centre, axis, name, width=0.02, thick=0.006, offset=0.003, n=32, tile=None, fallback=0.05, bulge=0.5, droop=0.0, front_ref=Vector((0, -1, 0)), roll=0.0, scallop=0.0, outside=False):
     """Band around `axis` through `centre`, hugging the body surface.
     Cross-section is a rounded rectangle; `roll` makes it a rolled (fat) cuff."""
     centre, axis = Vector(centre), Vector(axis).normalized()
@@ -163,7 +166,7 @@ def hug_ring(bvh, centre, axis, name, width=0.02, thick=0.006, offset=0.003, n=3
     grid = []
     for i in range(n):
         a = 2 * math.pi * i / n
-        R = surface_radius(bvh, centre, axis, a, ref, fallback) + offset
+        R = surface_radius(bvh, centre, axis, a, ref, fallback, outside) + offset
         d = (ref * math.cos(a) + side * math.sin(a))
         dz = -droop * (0.5 + 0.5 * math.cos(a))
         sc = scallop * (0.5 + 0.5 * math.cos(a * 10))
@@ -195,34 +198,32 @@ def skirt(bvh, waist_z, hem_z, name, waist_r=None, hem_r=0.3, folds=14, fold_dep
     bm = bmesh.new()
     uvl = uv_layer(bm)
     grid = []
+    closed = open_front <= 0
+    cols = n if closed else n + 1
     for j in range(rows + 1):
         t = j / rows  # 0 waist → 1 hem
         z = waist_z + (hem_z - waist_z) * t
+        # an open front (coat tails) leaves a wedge at a=0 widening toward the hem
+        gap = 0.0 if closed else math.pi * open_front * (0.25 + 0.75 * t)
         row = []
-        for i in range(n):
-            a = 2 * math.pi * i / n
+        for i in range(cols):
+            a = 2 * math.pi * i / n if closed else gap + (2 * math.pi - 2 * gap) * i / n
             d = Vector((math.sin(a), -math.cos(a), 0))
             r_top = (surface_radius(bvh, Vector((0, 0.01, waist_z)), Vector((0, 0, 1)), a, Vector((0, -1, 0)), 0.12) + offset) if waist_r is None else waist_r
             body_r = surface_radius(bvh, Vector((0, 0.01, z)), Vector((0, 0, 1)), a, Vector((0, -1, 0)), 0.0) + offset * 2
             ease = t ** 1.3
             r = r_top + (hem_r - r_top) * ease
-            r *= (1.0 if abs(math.cos(a)) < 0.01 else 1.0)
             r = max(r, body_r)
             fold = fold_depth * ease * math.sin(a * folds + 0.4 * math.sin(a * 3))
             rr = r + fold + ruffle * ease * math.sin(a * folds * 3)
-            p = Vector((d.x * rr, d.y * rr * (ry if t > 0.05 else 1.0) + back_bias * ease * max(0, -d.y) * 0, z))
+            p = Vector((d.x * rr, d.y * rr * (ry if t > 0.05 else 1.0), z))
             p.z += front_lift * ease * max(0.0, -d.y)
             row.append(bm.verts.new(p))
         grid.append(row)
     for j in range(rows):
         for i in range(n):
-            if open_front > 0:
-                # coat tails: leave a wedge open at the front (a=0 is the front), widening toward the hem
-                am = 2 * math.pi * (i + 0.5) / n
-                d_front = min(am, 2 * math.pi - am)
-                if d_front < math.pi * open_front * (0.25 + 0.75 * (j + 0.5) / rows):
-                    continue
-            A, B, C2, D2 = grid[j][i], grid[j][(i + 1) % n], grid[j + 1][(i + 1) % n], grid[j + 1][i]
+            i2 = (i + 1) % n if closed else i + 1
+            A, B, C2, D2 = grid[j][i], grid[j][i2], grid[j + 1][i2], grid[j + 1][i]
             f = bm.faces.new((A, D2, C2, B))
             if tile:
                 for lp, (u, v) in zip(f.loops, [(i / n, 1 - j / rows), (i / n, 1 - (j + 1) / rows), ((i + 1) / n, 1 - (j + 1) / rows), ((i + 1) / n, 1 - j / rows)]):
@@ -301,6 +302,9 @@ def panel(bvh, name, top_z, bottom_z, half_w, tile=None, offset=0.006, front=Tru
             hit = bvh.ray_cast(Vector((x, sgn * 0.8, z)), Vector((0, -sgn, 0)), 1.6)
             y = hit[0].y if hit[0] is not None else sgn * 0.1
             y += sgn * (offset + curve * (x / max(hw, 1e-4)) ** 2 * 0)
+            if grid:  # cloth hangs: never tuck back in between the legs
+                py = grid[-1][i].co.y
+                y = min(y, py) if front else max(y, py)
             row.append(bm.verts.new(Vector((x, y, z))))
         grid.append(row)
     for j in range(rows):

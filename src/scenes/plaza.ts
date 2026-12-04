@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { FestiveColours, Palette } from "../config/palette";
-import { accordion, drum, trumpet } from "../actors/props";
 import { Candles, PapelPicado, PetalDrift, StringLights, bench, building, lampPost, paperLantern } from "../engine/decor";
 import { batchStatic, box, cyl, glow, mat, plaster, sphere } from "../engine/kit";
 import { glowTexture, tileTexture } from "../engine/textures";
@@ -261,14 +260,10 @@ export function buildPlaza(ctx: GameContext): GameScene {
   // ---------------------------------------------------------------- the band and the crowd
   const chelaBack = () => st.has("chela_returned");
   const ruperto = addNpc(ctx, d, "ruperto", { id: "ruperto", name: "Maestro Ruperto", position: new THREE.Vector3(STAGE.x - 0.6, STAGE.h, STAGE.z + 1.9), yaw: 0.2, base: st.has("ruperto_confronted") && !chelaBack() ? "Sad" : "Talk" });
-  const tuba = addNpc(ctx, d, "spirit_stout", { id: "b1", name: "Bandsman", position: new THREE.Vector3(STAGE.x - 2.0, STAGE.h, STAGE.z - 0.6), yaw: 0.5, base: "Play", facePlayer: false }, { tint: tintCloth(0.9) });
-  tuba.char.attach(trumpet(), "hand.R", [0, -0.05, 0.12], [Math.PI / 2, 0, 0], true);
-  const drummer = addNpc(ctx, d, "spirit_dancer", { id: "b2", name: "Bandsman", position: new THREE.Vector3(STAGE.x, STAGE.h, STAGE.z - 1.6), yaw: 0, base: "Play", facePlayer: false }, { tint: tintCloth(0.15) });
-  drummer.char.attach(drum(), "chest", [0, -0.25, 0.25], [0, 0, 0]);
-  const squeeze = addNpc(ctx, d, "spirit_stout", { id: "b3", name: "Bandsman", position: new THREE.Vector3(STAGE.x + 2.0, STAGE.h, STAGE.z - 0.6), yaw: -0.5, base: "Play", facePlayer: false }, { tint: tintCloth(0.45) });
-  squeeze.char.attach(accordion(), "chest", [0, -0.05, 0.22], [0, 0, 0]);
+  const tuba = addNpc(ctx, d, "spirit_brass", { id: "b1", name: "Bandsman", position: new THREE.Vector3(STAGE.x - 2.0, STAGE.h, STAGE.z - 0.6), yaw: 0.5, base: "Play", facePlayer: false }, { tint: tintCloth(0.9) });
+  const drummer = addNpc(ctx, d, "spirit_stout", { id: "b2", name: "Bandsman", position: new THREE.Vector3(STAGE.x, STAGE.h, STAGE.z - 1.6), yaw: 0, base: "Play", facePlayer: false }, { tint: tintCloth(0.15) });
+  const squeeze = addNpc(ctx, d, "spirit_elder", { id: "b3", name: "Bandsman", position: new THREE.Vector3(STAGE.x + 2.0, STAGE.h, STAGE.z - 0.6), yaw: -0.5, base: "Play", facePlayer: false }, { tint: tintCloth(0.45) });
   const chela = addNpc(ctx, d, "chela", { id: "chela", name: "Chela", position: new THREE.Vector3(STAGE.x + 1.9, STAGE.h, STAGE.z + 0.9), yaw: -0.4, base: "Play" });
-  chela.char.attach(trumpet(), "hand.R", [0, -0.05, 0.12], [Math.PI / 2, 0, 0], true);
   chela.root.visible = chelaBack();
   // an empty chair where the trumpeter used to sit
   const chair = new THREE.Group();
@@ -280,14 +275,14 @@ export function buildPlaza(ctx: GameContext): GameScene {
   chair.visible = !chelaBack();
   const dancers = [
     addNpc(ctx, d, "spirit_dancer", { id: "d1", name: "Spirit", position: new THREE.Vector3(-1.6, 0, 2.2), yaw: 0.5, base: "Dance", facePlayer: false }, { tint: tintCloth(0.05) }),
-    addNpc(ctx, d, "spirit_stout", { id: "d2", name: "Spirit", position: new THREE.Vector3(1.4, 0, 3.6), yaw: -2.2, base: "Dance", facePlayer: false }, { tint: tintCloth(0.6) }),
+    addNpc(ctx, d, "spirit_brass", { id: "d2", name: "Spirit", position: new THREE.Vector3(1.4, 0, 3.6), yaw: -2.2, base: "Dance", facePlayer: false }, { tint: tintCloth(0.6) }),
     addNpc(ctx, d, "spirit_dancer", { id: "d3", name: "Spirit", position: new THREE.Vector3(-0.4, 0, 5.4), yaw: 2.8, base: "Dance", facePlayer: false }, { tint: tintCloth(0.33) }),
     addNpc(ctx, d, "marisol", { id: "d4", name: "Spirit", position: new THREE.Vector3(2.8, 0, 1.4), yaw: -0.9, base: "Dance", facePlayer: false }, { tint: tintCloth(0.5) }),
   ];
   const crowd = [
-    addNpc(ctx, d, "spirit_stout", { id: "c1", name: "Spirit", position: new THREE.Vector3(-6.4, 0, -2.4), yaw: -2.4, base: "Idle" }, { tint: tintCloth(0.25) }),
+    addNpc(ctx, d, "spirit_elder", { id: "c1", name: "Spirit", position: new THREE.Vector3(-6.4, 0, -2.4), yaw: -2.4, base: "Idle" }, { tint: tintCloth(0.25) }),
     addNpc(ctx, d, "spirit_dancer", { id: "c2", name: "Spirit", position: new THREE.Vector3(6.2, 0, -1.8), yaw: 2.4, base: "Cheer", facePlayer: false }, { tint: tintCloth(0.72) }),
-    addNpc(ctx, d, "spirit_dancer", { id: "c3", name: "Spirit", position: new THREE.Vector3(-8, 0, 8), yaw: 0, path: [new THREE.Vector3(-8, 0, 8), new THREE.Vector3(0, 0, 11), new THREE.Vector3(8, 0, 8), new THREE.Vector3(0, 0, -1.5)], speed: 0.8 }, { tint: tintCloth(0.9) }),
+    addNpc(ctx, d, "spirit_brass", { id: "c3", name: "Spirit", position: new THREE.Vector3(-8, 0, 8), yaw: 0, path: [new THREE.Vector3(-8, 0, 8), new THREE.Vector3(0, 0, 11), new THREE.Vector3(8, 0, 8), new THREE.Vector3(0, 0, -1.5)], speed: 0.8 }, { tint: tintCloth(0.9) }),
   ];
   const npcs = [ruperto, tuba, drummer, squeeze, chela, ...dancers, ...crowd];
 

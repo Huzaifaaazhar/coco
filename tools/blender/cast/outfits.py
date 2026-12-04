@@ -43,7 +43,7 @@ def cloth(cb, circ, length, base, seed=0, grain=6, rough=0.85, pad=0.06):
     return t
 
 
-def dress(cb, torso, sleeve=None, legs=None, *, upper=1.0, lower=1.0, trouser=1.0, sock=None, pelvis=None, neck=None, leg_skin=None):
+def dress(cb, torso, sleeve=None, legs=None, *, upper=1.0, lower=1.0, trouser=1.0, sock=None, pelvis=None, neck=None, leg_skin=None, thigh=None):
     """UV regions for the body form. `upper` / `lower`: fraction of the upper
     arm / forearm the sleeve covers (from the shoulder / elbow); `trouser`:
     fraction of the shin the legs tile covers (the rest is `sock` or skin)."""
@@ -69,7 +69,7 @@ def dress(cb, torso, sleeve=None, legs=None, *, upper=1.0, lower=1.0, trouser=1.
         if legs is not None:
             rules.append(gm.Rule(["thigh" + x], legs, (b.hip_j(s), b.knee_j(s))))
             rules.append(gm.Rule(["shin" + x], legs, (b.knee_j(s), b.ankle_j(s)), when=(lambda tag, c, x=x, tr=trouser: ta("shin" + x, c) < tr) if trouser < 1 else None))
-        rules.append(gm.Rule(["thigh" + x], leg_skin or sk, (b.hip_j(s), b.knee_j(s))))
+        rules.append(gm.Rule(["thigh" + x], thigh or leg_skin or sk, (b.hip_j(s), b.knee_j(s))))
         rules.append(gm.Rule(["shin" + x], sock or leg_skin or sk, (b.knee_j(s), b.ankle_j(s))))
     return gm.regions(cb.body, cb.body_sculpt, rules)
 
@@ -285,6 +285,17 @@ def beard(cb, kind, tile, faces=1100):
         for x in (-0.1, 0.0, 0.1):
             sc.ellipsoid(_on_face(cb, x, -0.47, 0.02), (0.09 * H, 0.08 * H, 0.1 * H), "b")
         sc.ellipsoid(_on_face(cb, 0, mz - 0.02, -0.04), (0.09 * H, 0.2 * H, 0.04 * H), "cut", neg=True)
+    elif kind == "box":
+        # one broad mass hanging from the jaw, cheeks feathered in, mouth carved clear
+        for i in range(-9, 10):
+            a = i / 9 * 1.25
+            x = math.sin(a) * 0.31
+            z = -0.3 - 0.12 * math.cos(a) + 0.2 * (abs(i) / 9) ** 2.2
+            sc.ellipsoid(_on_face(cb, x, z, 0.035 * math.cos(a * 0.6)), (0.08 * H, 0.08 * H, 0.1 * H), "b")
+        sc.ellipsoid(_on_face(cb, 0, -0.47, 0.03), (0.2 * H, 0.13 * H, 0.13 * H), "b")
+        for x in (-0.12, 0.12):
+            sc.ellipsoid(_on_face(cb, x, -0.5, 0.02), (0.1 * H, 0.1 * H, 0.1 * H), "b")
+        sc.ellipsoid(_on_face(cb, 0, mz - 0.025, -0.05), (0.08 * H, 0.22 * H, 0.035 * H), "cut", neg=True)
     else:  # goatee
         for x, z in ((0, -0.38), (0, -0.46), (-0.05, -0.4), (0.05, -0.4)):
             sc.ellipsoid(_on_face(cb, x, z, 0.02), (0.05 * H, 0.05 * H, 0.06 * H), "b")
@@ -452,7 +463,7 @@ def rig_trumpet(cb, sw, scale=1.0, rest_side=-1):
     return clip
 
 
-def rig_drum(cb, sw, shell="#B0352E", rope="#F2B134", head_col="#EFE3C8", scale=1.0):
+def rig_drum(cb, sw, shell="#B0352E", rope="#F2B134", head_col="#EFE3C8", scale=1.0, name="Prop_Drum"):
     A, b = cb.A, cb.b
     t = A.alloc(256, 96, rough=0.6)
     ins.paint_drum(t, shell, rope, "#F6E7C8")
@@ -461,7 +472,7 @@ def rig_drum(cb, sw, shell="#B0352E", rope="#F2B134", head_col="#EFE3C8", scale=
     c = front_point(cb, 0, z, 0.0) + Vector((0, -0.17 * scale - 0.02, 0))
     out = Vector((0, -0.45, 1)).normalized()
     M = Matrix.Translation(c) @ (Vector((0, 0, 1)).rotation_difference(out)).to_matrix().to_4x4()
-    dr = ins.drum(dict(shell=t), uvs, scale, "Prop_Drum", M)
+    dr = ins.drum(dict(shell=t), uvs, scale, name, M)
     cb.add(dr, "hips")
     top = c + out * 0.1 * scale
     grip = am.Grip("hips", top, Vector((1, 0, 0)), out)

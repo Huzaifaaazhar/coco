@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { FestiveColours, Palette } from "../config/palette";
-import { trumpet } from "../actors/props";
 import { Candles, PapelPicado, StringLights, building, paperLantern } from "../engine/decor";
 import { batchStatic, box, crate, cyl, mat, plaster } from "../engine/kit";
 import type { Collider } from "../engine/physics";
@@ -337,10 +336,9 @@ export function buildBridges(ctx: GameContext): GameScene {
   updatables.push(() => (archiveDoorBlock.enabled = !st.has("archive_open")));
 
   // ---------------------------------------------------------------- characters
-  const anselmo = addNpc(ctx, d, "spirit_stout", { id: "anselmo", name: "Don Anselmo", position: new THREE.Vector3(-4.2, 0, -7.4), yaw: -1.4, base: "Idle" }, { tint: tintCloth(0.62, -0.1) });
+  const anselmo = addNpc(ctx, d, "spirit_elder", { id: "anselmo", name: "Don Anselmo", position: new THREE.Vector3(-4.2, 0, -7.4), yaw: -1.4, base: "Idle" }, { tint: tintCloth(0.62, -0.1) });
   const chelaHere = () => !st.has("chela_returned");
   const chela = addNpc(ctx, d, "chela", { id: "chela", name: "Chela", position: new THREE.Vector3(13.2, 10.4, -18.6), yaw: Math.PI * 0.85, base: "Sad" }, { collide: false });
-  chela.char.attach(trumpet(), "hand.R", [0, -0.05, 0.12], [Math.PI / 2, 0, 0], true);
   const chelaCol = world.boxAt(13.2, 11.4, -18.6, 0.7, 2, 0.7, { noCamera: true });
   chela.root.visible = chelaHere();
   chelaCol.enabled = chelaHere();
@@ -352,7 +350,7 @@ export function buildBridges(ctx: GameContext): GameScene {
   const kids = [
     addNpc(ctx, d, "pita", { id: "k1", name: "Spirit", position: new THREE.Vector3(-6, 0, 7), yaw: 0, path: [new THREE.Vector3(-6, 0, 7), new THREE.Vector3(6, 0, 9), new THREE.Vector3(8, 0, 4), new THREE.Vector3(-8, 0, 4)], speed: 1.4 }, { tint: tintCloth(0.3) }),
     addNpc(ctx, d, "spirit_dancer", { id: "k2", name: "Spirit", position: new THREE.Vector3(-12, 4, -6), yaw: 0.4, base: "Sad", facePlayer: false }, { tint: tintCloth(0.7) }),
-    addNpc(ctx, d, "spirit_stout", { id: "k3", name: "Spirit", position: new THREE.Vector3(7, 8, -25), yaw: 2.6, base: "Idle" }, { tint: tintCloth(0.15) }),
+    addNpc(ctx, d, "spirit_brass", { id: "k3", name: "Spirit", position: new THREE.Vector3(7, 8, -25), yaw: 2.6, base: "Idle" }, { tint: tintCloth(0.15) }),
   ];
   const npcs = [anselmo, chela, severo, ...kids];
 

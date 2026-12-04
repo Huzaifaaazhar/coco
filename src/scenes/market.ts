@@ -404,16 +404,15 @@ export function buildMarket(ctx: GameContext): GameScene {
 
   // ---------------------------------------------------------------- characters
   const lucho = addNpc(ctx, d, "lucho", { id: "lucho", name: "Lucho", position: new THREE.Vector3(14.2, 0, -8.6), yaw: -Math.PI / 2, base: st.has("lucho_restored") ? "Play" : "Sad" });
-  const quica = addNpc(ctx, d, "spirit_stout", { id: "quica", name: "Doña Quica", position: new THREE.Vector3(8.4, 0, 10.2), yaw: -2.2, base: "Idle" }, { tint: tintCloth(0.85, 0.05) });
+  const quica = addNpc(ctx, d, "quica", { id: "quica", name: "Doña Quica", position: new THREE.Vector3(8.4, 0, 10.2), yaw: -2.2, base: "Idle" }, { tint: tintCloth(0.85, 0.05) });
   const pita = addNpc(ctx, d, "pita", { id: "pita", name: "Pita", position: new THREE.Vector3(-2.4, 0, 9.4), yaw: 2.6, base: st.has("met_pita") ? "Idle" : "Wave" });
-  const busker = addNpc(ctx, d, "spirit_stout", { id: "busker", name: "Busker", position: new THREE.Vector3(-3.2, 0, -5.4), yaw: 0.6, base: "Play", facePlayer: false }, { tint: tintCloth(0.3) });
-  busker.char.attach(accordion(), "chest", [0, -0.05, 0.22], [0, 0, 0]);
+  const busker = addNpc(ctx, d, "spirit_elder", { id: "busker", name: "Busker", position: new THREE.Vector3(-3.2, 0, -5.4), yaw: 0.6, base: "Play", facePlayer: false }, { tint: tintCloth(0.3) });
   const vendors = [
     addNpc(ctx, d, "spirit_dancer", { id: "v1", name: "Spirit", position: new THREE.Vector3(5.5, 0, -10.2), yaw: Math.PI, base: "Talk", facePlayer: false }, { tint: tintCloth(0.2) }),
     addNpc(ctx, d, "spirit_stout", { id: "v2", name: "Spirit", position: new THREE.Vector3(-4.5, 0, -10.2), yaw: Math.PI, base: "Idle" }, { tint: tintCloth(0.55) }),
-    addNpc(ctx, d, "spirit_dancer", { id: "v3", name: "Spirit", position: new THREE.Vector3(-13.6, 0, 1.2), yaw: Math.PI / 2, base: "Talk", facePlayer: false }, { tint: tintCloth(0.65) }),
+    addNpc(ctx, d, "spirit_elder", { id: "v3", name: "Spirit", position: new THREE.Vector3(-13.6, 0, 1.2), yaw: Math.PI / 2, base: "Talk", facePlayer: false }, { tint: tintCloth(0.65) }),
     addNpc(ctx, d, "spirit_dancer", { id: "s1", name: "Spirit", position: new THREE.Vector3(-6, 0, 4), yaw: 0, path: [new THREE.Vector3(-6, 0, 4), new THREE.Vector3(4, 0, 6), new THREE.Vector3(6, 0, -6), new THREE.Vector3(-5, 0, -7)], speed: 0.9 }, { tint: tintCloth(0.1) }),
-    addNpc(ctx, d, "spirit_stout", { id: "s2", name: "Spirit", position: new THREE.Vector3(8, 0, -3), yaw: 0, path: [new THREE.Vector3(8, 0, -3), new THREE.Vector3(-7, 0, 1), new THREE.Vector3(-3, 0, 12), new THREE.Vector3(7, 0, 10)], speed: 0.8 }, { tint: tintCloth(0.4) }),
+    addNpc(ctx, d, "spirit_brass", { id: "s2", name: "Spirit", position: new THREE.Vector3(8, 0, -3), yaw: 0, path: [new THREE.Vector3(8, 0, -3), new THREE.Vector3(-7, 0, 1), new THREE.Vector3(-3, 0, 12), new THREE.Vector3(7, 0, 10)], speed: 0.8 }, { tint: tintCloth(0.4) }),
     addNpc(ctx, d, "spirit_dancer", { id: "s3", name: "Spirit", position: new THREE.Vector3(3, 0, 3), yaw: 1, base: "Dance", facePlayer: false }, { tint: tintCloth(0.8) }),
   ];
   const npcs = [lucho, quica, pita, busker, ...vendors];

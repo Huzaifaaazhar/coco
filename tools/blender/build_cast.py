@@ -19,8 +19,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cast import kit  # noqa: E402
 from cast.designs import DESIGNS  # noqa: E402
 from cast.cast2 import DESIGNS2  # noqa: E402
+from cast.cast3 import DESIGNS3  # noqa: E402
+from cast.cast4 import DESIGNS4  # noqa: E402
+from cast.cast5 import DESIGNS5  # noqa: E402
 
-DESIGNS = {**DESIGNS, **DESIGNS2}
+DESIGNS = {**DESIGNS, **DESIGNS2, **DESIGNS3, **DESIGNS4, **DESIGNS5}
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 

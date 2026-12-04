@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { FestiveColours, Palette } from "../config/palette";
 import { Npc } from "../actors/npc";
-import { accordion, drum, trumpet } from "../actors/props";
 import {
   Candles,
   Marigolds,
@@ -448,24 +447,18 @@ export function buildStreet(ctx: GameContext): GameScene {
 
   // ---------------------------------------------------------------- characters
   const A = ctx.assets;
-  const tint = (shift: number) => (m: THREE.MeshStandardMaterial) => {
-    if (m.name.startsWith("Cloth") || m.name === "Straw" || m.name === "Ribbon") m.color.offsetHSL(shift, 0.05, 0);
-  };
   const teo = new Npc(A.character("don_teo"), { id: "teo", name: "Don Teo", position: new THREE.Vector3(4.0, 0, -27.0), yaw: -2.4, base: "Play" });
-  teo.char.attach(accordion(), "chest", [0, -0.2, 0.25], [0, 0, 0]);
   const paloma = new Npc(A.character("paloma"), { id: "paloma", name: "Paloma", position: new THREE.Vector3(-10.6, 0, -24.4), yaw: Math.PI / 2 });
-  const trumpeter = new Npc(A.character("don_teo", tint(0.35)), { id: "band1", name: "Trumpeter", position: new THREE.Vector3(6.2, 0, -28.6), yaw: -2.0, base: "Play", facePlayer: false });
-  trumpeter.char.attach(trumpet(), "head", [0, -0.12, 0.25], [0, 0, 0]);
-  const drummer = new Npc(A.character("paloma", tint(0.55)), { id: "band2", name: "Drummer", position: new THREE.Vector3(5.6, 0, -25.4), yaw: -2.6, base: "Play", facePlayer: false });
-  drummer.char.attach(drum(), "hips", [0, 0.05, 0.3], [0, 0, 0]);
+  const trumpeter = new Npc(A.character("band_trumpet"), { id: "band1", name: "Trumpeter", position: new THREE.Vector3(6.2, 0, -28.6), yaw: -2.0, base: "Play", facePlayer: false });
+  const drummer = new Npc(A.character("band_drum"), { id: "band2", name: "Drummer", position: new THREE.Vector3(5.6, 0, -25.4), yaw: -2.6, base: "Play", facePlayer: false });
   const dancers = [
-    new Npc(A.character("paloma", tint(0.2)), { id: "d1", name: "Dancer", position: new THREE.Vector3(2.5, 0, -22.0), yaw: 0.5, base: "Dance", facePlayer: false }),
-    new Npc(A.character("don_teo", tint(0.7)), { id: "d2", name: "Dancer", position: new THREE.Vector3(3.6, 0, -21.4), yaw: -2.6, base: "Dance", facePlayer: false }),
-    new Npc(A.character("abuela_ines", tint(0.15)), { id: "d3", name: "Dancer", position: new THREE.Vector3(-3.6, 0, -38.2), yaw: 0.4, base: "Dance", facePlayer: false }),
+    new Npc(A.character("street_dancer"), { id: "d1", name: "Dancer", position: new THREE.Vector3(2.5, 0, -22.0), yaw: 0.5, base: "Dance", facePlayer: false }),
+    new Npc(A.character("band_trumpet"), { id: "d2", name: "Dancer", position: new THREE.Vector3(3.6, 0, -21.4), yaw: -2.6, base: "Dance", facePlayer: false }),
+    new Npc(A.character("street_dancer"), { id: "d3", name: "Dancer", position: new THREE.Vector3(-3.6, 0, -38.2), yaw: 0.4, base: "Dance", facePlayer: false }),
   ];
-  const neighbour = new Npc(A.character("abuela_ines", tint(0.45)), { id: "neighbour", name: "Señora Pilar", position: new THREE.Vector3(-5.2, 0.15, 1.5), yaw: Math.PI / 2 });
+  const neighbour = new Npc(A.character("pilar"), { id: "neighbour", name: "Señora Pilar", position: new THREE.Vector3(-5.2, 0.15, 1.5), yaw: Math.PI / 2 });
   const strollers = [
-    new Npc(A.character("paloma", tint(0.85)), {
+    new Npc(A.character("street_dancer"), {
       id: "s1",
       name: "Neighbour",
       position: new THREE.Vector3(-3, 0, -18),
@@ -473,7 +466,7 @@ export function buildStreet(ctx: GameContext): GameScene {
       path: [new THREE.Vector3(-3, 0, -18), new THREE.Vector3(-4, 0, 6), new THREE.Vector3(-2.5, 0, -12)],
       speed: 1.0,
     }),
-    new Npc(A.character("don_teo", tint(0.15)), {
+    new Npc(A.character("band_trumpet"), {
       id: "s2",
       name: "Neighbour",
       position: new THREE.Vector3(9, 0, -33),
