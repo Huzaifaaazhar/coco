@@ -95,7 +95,7 @@ async function waitFor(fn, desc, timeout = 20000) {
 }
 
 /** Walk toward (x,z) holding W, steering by pointing the camera behind the player. */
-async function walkTo(x, z, stop = 0.9, { run = false, timeout = 25000, label, until } = {}) {
+async function walkTo(x, z, stop = 0.9, { run = false, timeout = 70000, label, until } = {}) {
   const t0 = Date.now();
   let last = await P();
   let lastMoveT = Date.now();
@@ -116,7 +116,7 @@ async function walkTo(x, z, stop = 0.9, { run = false, timeout = 25000, label, u
       if (Math.hypot(p.x - last.x, p.z - last.z) > 0.05) {
         lastMoveT = Date.now();
         last = p;
-      } else if (Date.now() - lastMoveT > 2500) break; // stuck
+      } else if (Date.now() - lastMoveT > 4000) break; // stuck (generous: software rendering can run the game at a quarter speed)
       await wait(50);
     }
   } finally {

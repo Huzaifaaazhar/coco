@@ -179,6 +179,18 @@ export class Renderer {
     if (this.composer) r.setRenderTarget(this.composer.readBuffer);
     try {
       r.compile(scene, camera);
+      // compile() builds shaders but textures only upload on their first draw;
+      // upload them now too, or a character's atlas stalls the frame the first
+      // time they walk into view
+      const seen = new Set<THREE.Texture>();
+      scene.traverse((o) => {
+        const mats = (o as THREE.Mesh).material;
+        if (!mats) return;
+        for (const m of Array.isArray(mats) ? mats : [mats]) {
+          for (const v of Object.values(m)) if (v instanceof THREE.Texture && !seen.has(v) && v.image) seen.add(v);
+        }
+      });
+      for (const t of seen) r.initTexture(t);
     } catch {
       /* best effort: anything missed compiles on first use as before */
     }

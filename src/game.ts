@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { Player } from "./actors/player";
 import { addGuitarStrings } from "./actors/props";
-import type { Npc } from "./actors/npc";
+import { Npc } from "./actors/npc";
 import { Palette } from "./config/palette";
 import { Input, keyLabel, type Action } from "./core/input";
 import { DIALOGUES } from "./data/dialogues";
@@ -59,6 +59,9 @@ const SCENES: Record<string, (ctx: GameContext) => GameScene> = {
 
 /** The characters needed before the first scene can show; the rest load in the background. */
 // everyone the home and street scenes need (the title screen builds the street as its backdrop)
+/** How far from Nico characters keep their full-detail bodies, per quality preset. */
+const LOD_DISTANCE = { low: 6, medium: 11, high: 16 } as const;
+
 const CORE_CHARACTERS = ["nico", "abuela_ines", "don_teo", "paloma", "pilar", "band_trumpet", "band_drum", "street_dancer"] as const;
 
 /** Captions for sounds and music (accessibility option). */
@@ -501,6 +504,7 @@ export class Game {
     this.current = s;
     s.scene.add(this.player.root, this.markerGroup, this.fxGroup, this.faceLight);
     this.renderer.applyMaterialDetail(s.scene);
+    Npc.lodDistance = LOD_DISTANCE[this.renderer.quality];
     const spawn = s.spawns[spawnId] ?? Object.values(s.spawns)[0];
     const p = pos ?? spawn.pos;
     const y = yaw ?? spawn.yaw;
@@ -1603,6 +1607,7 @@ export class Game {
     if (this.renderer.quality !== s.quality) {
       this.renderer.applyQuality(s.quality);
       if (this.current) this.renderer.applyMaterialDetail(this.current.scene);
+      Npc.lodDistance = LOD_DISTANCE[s.quality];
     }
     if (this.current) this.renderer.setBloom(this.current.env.bloom, 0.85);
     this.dialogue.speed = s.textSpeed;

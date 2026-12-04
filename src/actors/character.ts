@@ -85,6 +85,9 @@ export class Character {
   // ---- embedded props (meshes named Prop_<Group><Pose>)
   private props: { mesh: THREE.Object3D; group: string; pose: string }[] = [];
   private propEnabled = new Map<string, boolean>();
+  // ---- distance LOD (meshes named <name>_LOD replace <name> far from the camera)
+  private lods: { full: THREE.Object3D; lod: THREE.Object3D }[] = [];
+  private usingLod = false;
 
   constructor(asset: CharacterAsset) {
     this.model = asset.scene;
@@ -111,6 +114,13 @@ export class Character {
         if (!this.propEnabled.has(pm[1])) this.propEnabled.set(pm[1], true);
       }
     });
+    this.model.traverse((o) => {
+      if (!o.name.endsWith("_LOD")) return;
+      const full = this.model.getObjectByName(o.name.slice(0, -4));
+      if (full) this.lods.push({ full, lod: o });
+    });
+    this.usingLod = true; // force the first swap so the LOD copies start hidden
+    this.setLod(false);
     this.mixer.addEventListener("finished", (e) => {
       if (this.oneShot && (e.action as THREE.AnimationAction).getClip().name === this.oneShot.name) {
         const next = this.oneShot.then;
@@ -118,6 +128,20 @@ export class Character {
         this.play(next, 0.3);
       }
     });
+  }
+
+  /** Swap the heavy meshes for their decimated copies (or back). */
+  setLod(on: boolean): void {
+    if (on === this.usingLod) return;
+    this.usingLod = on;
+    for (const l of this.lods) {
+      l.full.visible = !on;
+      l.lod.visible = on;
+    }
+  }
+
+  get lod(): boolean {
+    return this.usingLod;
   }
 
   /** Move the lips for about as long as it takes to say `text`. */

@@ -278,11 +278,15 @@ data is set aside under `sbmb.save.corrupt` instead of being deleted. Blocked
 storage (private mode) falls back to memory without crashing.
 
 **Performance.** Static meshes are merged per material and shadows are
-limited to key casters. Materials are shared through a cache. Only the four
-characters needed for the first scene load at boot; the rest stream in the
-background. On desktop the renderer adapts its resolution, scaling the pixel
-ratio between 60 % and 100 % to hold the frame rate. Three quality presets
-change shadows, bloom and particle counts.
+limited to key casters. Materials are shared through a cache. Only the
+characters needed for the home and street load at boot; the rest stream in
+the background. Each scene's shaders are compiled and its textures uploaded
+behind the loading fade, so nobody stalls the frame the first time they walk
+into view. Characters swap to a decimated body at a distance. On desktop the
+renderer adapts its resolution, scaling the pixel ratio between 60 % and
+100 % to hold the frame rate. Three quality presets change shadows, bloom,
+depth of field, particle counts, LOD distance and, on low, render scale (80 %)
+and normal maps (off).
 
 ## How it is built
 
@@ -306,6 +310,9 @@ available as the `bpy` Python module. So the pipeline is:
   - authors 17 clips from the character's "persona": Idle, LookAround, Walk,
     Run, Jump, Talk, Wave, Cheer, Sad, Dance, Nod, Surprised, Laugh, Think,
     TurnL, TurnR and Play, with IK grips on the instrument.
+
+  It also exports a decimated `Body_LOD` (about 28 % of the triangles) on the
+  same rig, which the runtime draws beyond 6/11/16 m (low/medium/high).
 
   It exports glTF (`public/assets/characters/*.glb`) and renders a Cycles
   turnaround and face sheet for each character (`docs/images/cast/`). The

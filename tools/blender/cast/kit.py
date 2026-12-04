@@ -703,9 +703,29 @@ def bind(obj, rig_obj):
     m.object = rig_obj
 
 
+def make_lod(obj, ratio=0.28):
+    """A decimated copy of a skinned mesh (same rig, weights, UVs and material),
+    exported beside it as `<name>_LOD`; the runtime swaps to it at a distance."""
+    lod = obj.copy()
+    lod.data = obj.data.copy()
+    lod.name = obj.name + "_LOD"
+    obj.users_collection[0].objects.link(lod)
+    if lod.data.shape_keys:
+        lod.shape_key_clear()
+    dec = lod.modifiers.new("Decimate", "DECIMATE")
+    dec.ratio = ratio
+    dec.use_collapse_triangulate = True
+    with bpy.context.temp_override(object=lod, active_object=lod, selected_objects=[lod], selected_editable_objects=[lod]):
+        bpy.ops.object.modifier_move_to_index(modifier="Decimate", index=0)
+        bpy.ops.object.modifier_apply(modifier="Decimate")
+    return lod
+
+
 def export(rig_obj, meshes, path):
+    # distance LODs for the heavy body meshes (props and the small face parts stay shared)
+    lods = [make_lod(m) for m in meshes if m.type == "MESH" and not m.name.startswith("Prop_") and len(m.data.polygons) > 5000]
     activate(rig_obj)
-    for m in meshes:
+    for m in list(meshes) + lods:
         m.select_set(True)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.export_scene.gltf(
@@ -728,6 +748,8 @@ def export(rig_obj, meshes, path):
         export_normals=True,
         export_tangents=False,
     )
+    for lod in lods:
+        bpy.data.objects.remove(lod, do_unlink=True)
 
 
 def rng(seed):

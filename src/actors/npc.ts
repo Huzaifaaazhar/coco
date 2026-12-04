@@ -22,6 +22,8 @@ export interface NpcOptions {
  * stroll along a loop.
  */
 export class Npc {
+  /** Beyond this distance from Nico the decimated body is drawn (set from the quality preset). */
+  static lodDistance = 12;
   readonly char: Character;
   readonly id: string;
   readonly name: string;
@@ -97,6 +99,10 @@ export class Npc {
     const toPlayer = player.clone().sub(this.position);
     const dist = Math.hypot(toPlayer.x, toPlayer.z);
     const near = dist < 4.5;
+    // distance LOD with a little hysteresis so nobody flickers on the boundary
+    if (this.talking) this.char.setLod(false);
+    else if (dist > Npc.lodDistance + 0.5) this.char.setLod(true);
+    else if (dist < Npc.lodDistance - 0.5) this.char.setLod(false);
     if (this.path && !this.talking && !near) {
       this.walkPath(dt);
     } else if (this.path && this.char.current === "Walk") {
