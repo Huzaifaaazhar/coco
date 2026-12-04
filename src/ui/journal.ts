@@ -2,12 +2,15 @@ import { ITEMS, PEOPLE, type ItemKind } from "../data/items";
 import { LINKS, PLACES } from "../data/world";
 import { MELODIES } from "../data/melodies";
 import { QUESTS } from "../data/quests";
+import { STORIES } from "../data/stories";
+import { check } from "../systems/conditions";
+import { memoryTally } from "../systems/endings";
 import { questStatus } from "../systems/quests";
 import type { GameState } from "../systems/state";
 import { NOTE_COLOURS } from "./hud";
 import { clear, h } from "./dom";
 
-type Tab = "quests" | "memories" | "songs" | "keepsakes" | "people" | "map";
+type Tab = "quests" | "stories" | "memories" | "songs" | "keepsakes" | "people" | "map";
 
 /** Journal: quest log, memories, songs, keepsakes, relationships and the city map. */
 export class Journal {
@@ -45,8 +48,9 @@ export class Journal {
   private render(): void {
     clear(this.tabs);
     const names: [Tab, string][] = [
-      ["quests", "Story"],
-      ["memories", "Family Memories"],
+      ["quests", "Objectives"],
+      ["stories", "Stories"],
+      ["memories", "Memories"],
       ["songs", "Songs"],
       ["keepsakes", "Keepsakes"],
       ["people", "People"],
@@ -57,17 +61,49 @@ export class Journal {
     }
     clear(this.body);
     if (this.tab === "quests") {
+      // main story first (newest chapter on top), then everything optional in one place
+      const optional = h("ul", { class: "objective-list" });
+      const main: HTMLElement[] = [];
       for (const q of QUESTS) {
         const s = questStatus(q, this.state);
         if (!s.active) continue;
         const list = h("ul", { class: "objective-list" });
         for (const o of q.objectives) {
           const done = s.doneIds.includes(o.id);
-          if (!done && s.current?.id !== o.id && !o.optional) continue;
-          list.append(h("li", { class: `${done ? "done" : ""} ${s.current?.id === o.id ? "current" : ""} ${o.optional ? "optional" : ""}` }, (done ? "✓ " : "✿ ") + o.text));
+          const text = o.text.replace(/^Optional: /, "");
+          if (o.optional) {
+            // the Quiet Quarter's optional tasks close once the final choice is made
+            if (!done && s.complete && q.id === "quiet") continue;
+            optional.append(h("li", { class: `optional ${done ? "done" : ""}` }, `${done ? "✓" : "◇"} ${text} `, h("small", {}, `— ${q.title}`)));
+            continue;
+          }
+          if (!done && s.current?.id !== o.id) continue;
+          list.append(h("li", { class: `${done ? "done" : ""} ${s.current?.id === o.id ? "current" : ""}` }, (done ? "✓ " : "✿ ") + text));
         }
-        this.body.append(h("div", { class: "entry" }, h("div", { class: "glyph" }, s.complete ? "✓" : "✿"), h("div", {}, h("h3", {}, `${q.chapter} — ${q.title}`), list)));
+        if (q.objectives.every((o) => o.optional)) continue;
+        main.unshift(h("div", { class: `entry${s.complete ? " complete" : ""}` }, h("div", { class: "glyph" }, s.complete ? "✓" : "✿"), h("div", {}, h("h3", {}, `${q.chapter} — ${q.title}`), list)));
       }
+      this.body.append(h("h3", { class: "sub" }, "Main story"), ...main);
+      this.body.append(h("h3", { class: "sub" }, "Optional"));
+      if (optional.children.length) this.body.append(optional);
+      else this.body.append(h("p", {}, "No optional tasks yet. Talk to people — they often need a hand."));
+    } else if (this.tab === "stories") {
+      let any = false;
+      for (const story of STORIES) {
+        if (!check(story.start, this.state)) continue;
+        any = true;
+        const done = check(story.resolved, this.state);
+        const beats = story.beats.filter((b) => check(b.cond, this.state));
+        this.body.append(
+          h(
+            "div",
+            { class: `entry${done ? " complete" : ""}` },
+            h("div", { class: "glyph" }, done ? "❦" : "❧"),
+            h("div", {}, h("h3", {}, `${story.name}${done ? "" : " — unfinished"}`), ...beats.map((b) => h("p", {}, b.text))),
+          ),
+        );
+      }
+      if (!any) this.body.append(h("p", {}, "Everyone you meet has a story. Yours is just beginning."));
     } else if (this.tab === "songs") {
       const known = this.state.knownMelodies;
       for (const m of Object.values(MELODIES)) {
@@ -89,6 +125,8 @@ export class Journal {
       }
       this.items(["song"]);
     } else if (this.tab === "memories") {
+      const { found, total } = memoryTally(this.state);
+      this.body.append(h("p", { class: "tally" }, `Memories recovered: ${found} of ${total}`));
       this.items(["memory"]);
       this.body.append(h("h3", { class: "sub" }, "Memories you helped others recover"));
       this.items(["echo"], true);

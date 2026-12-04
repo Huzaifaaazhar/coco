@@ -8,9 +8,13 @@ export interface KeyValueStore {
   removeItem(key: string): void;
 }
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_KEY = "sbmb.save";
 export const SETTINGS_KEY = "sbmb.settings";
+/** A second slot, written just before the final choice, so every ending can be reached from one playthrough. */
+export const CHECKPOINT_KEY = "sbmb.save.finale";
+/** Unreadable save data is moved here rather than deleted, in case it can be rescued by hand. */
+export const CORRUPT_KEY = "sbmb.save.corrupt";
 
 export interface SaveFile {
   version: number;
@@ -29,7 +33,14 @@ export interface Settings {
   quality: Quality;
   textSpeed: number; // characters per second, 0 = instant
   uiScale: number;
+  /** Size of dialogue, hints and journal text, independent of the rest of the interface. */
+  textScale: number;
   reduceMotion: boolean;
+  highContrast: boolean;
+  /** A plainer, wider typeface for reading. */
+  readableFont: boolean;
+  /** Short text captions for important sounds and music changes. */
+  captions: boolean;
   bindings: Bindings;
 }
 
@@ -43,22 +54,41 @@ export function defaultSettings(): Settings {
     quality: "high",
     textSpeed: 55,
     uiScale: 1,
+    textScale: 1,
     reduceMotion: false,
+    highContrast: false,
+    readableFont: false,
+    captions: false,
     bindings: cloneBindings(DEFAULT_BINDINGS),
   };
 }
 
 const isStrArr = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isId = (v: unknown): v is string => typeof v === "string" && /^[a-z][a-z0-9_]{0,47}$/.test(v);
+/** Keep only well-formed ids, without duplicates, and never an absurd number of them. */
+const ids = (v: string[]) => [...new Set(v.filter(isId))].slice(0, 600);
+/** The world is never more than a few hundred metres across. */
+const WORLD_LIMIT = 500;
+
+export const SETTING_RANGES = {
+  masterVolume: [0, 1],
+  musicVolume: [0, 1],
+  sfxVolume: [0, 1],
+  mouseSensitivity: [0.2, 3],
+  textSpeed: [0, 200],
+  uiScale: [0.8, 1.5],
+  textScale: [0.85, 1.6],
+} as const;
 
 /** Validate untrusted JSON; returns null if it is not a usable save state. */
 export function validateState(raw: unknown): GameStateData | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (!isStrArr(r.flags) || !isStrArr(r.inventory) || !isStrArr(r.melodies)) return null;
-  if (typeof r.scene !== "string" || typeof r.spawn !== "string") return null;
+  if (!isId(r.scene) || typeof r.spawn !== "string") return null;
   let position: [number, number, number] | null = null;
-  if (Array.isArray(r.position) && r.position.length === 3 && r.position.every(isNum)) {
+  if (Array.isArray(r.position) && r.position.length === 3 && r.position.every(isNum) && r.position.every((v) => Math.abs(v as number) < WORLD_LIMIT)) {
     position = r.position as [number, number, number];
   }
   const trust: Record<string, number> = {};
@@ -69,20 +99,20 @@ export function validateState(raw: unknown): GameStateData | null {
   if (Array.isArray(r.trustLog)) {
     for (const e of r.trustLog) {
       const o = e as Record<string, unknown>;
-      if (o && typeof o.who === "string" && isNum(o.delta) && typeof o.why === "string") trustLog.push({ who: o.who, delta: o.delta, why: o.why });
+      if (o && isId(o.who) && isNum(o.delta) && typeof o.why === "string") trustLog.push({ who: o.who, delta: Math.max(-3, Math.min(3, Math.round(o.delta))), why: o.why.slice(0, 200) });
     }
   }
   return {
-    flags: [...new Set(r.flags)],
-    inventory: [...new Set(r.inventory)],
-    melodies: [...new Set(r.melodies)],
+    flags: ids(r.flags),
+    inventory: ids(r.inventory),
+    melodies: ids(r.melodies),
     scene: r.scene,
-    spawn: r.spawn,
+    spawn: isId(r.spawn) ? r.spawn : "start",
     position,
     yaw: isNum(r.yaw) ? r.yaw : emptyState().yaw,
     playtime: isNum(r.playtime) ? Math.max(0, r.playtime) : 0,
     trust,
-    trustLog,
+    trustLog: trustLog.slice(-60),
   };
 }
 
@@ -97,7 +127,7 @@ export function migrate(raw: unknown): SaveFile | null {
     const state = validateState(r);
     return state ? { version: SAVE_VERSION, savedAt: new Date(0).toISOString(), state } : null;
   }
-  if (r.version === 1 || r.version === SAVE_VERSION) {
+  if (r.version === 1 || r.version === 2 || r.version === SAVE_VERSION) {
     const state = validateState(r.state);
     return state ? { version: SAVE_VERSION, savedAt: String(r.savedAt ?? ""), state } : null;
   }
@@ -110,34 +140,92 @@ export function migrate(raw: unknown): SaveFile | null {
  * interrupted write or corrupt entry never loses the player's progress.
  */
 export class SaveSystem {
+  /** What the last load() had to do: read the save normally, fall back to the backup, or give up on unreadable data. */
+  lastLoad: "ok" | "none" | "recovered" | "discarded" = "none";
+
   constructor(private store: KeyValueStore) {}
 
   hasSave(): boolean {
-    return this.load() !== null;
+    for (const key of [SAVE_KEY, SAVE_KEY + ".tmp", SAVE_KEY + ".bak"]) {
+      const raw = this.safeGet(key);
+      if (raw && this.parse(raw)) return true;
+    }
+    return false;
+  }
+
+  private safeGet(key: string): string | null {
+    try {
+      return this.store.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  private safeSet(key: string, value: string): boolean {
+    try {
+      this.store.setItem(key, value);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   save(state: GameStateData): SaveFile {
     const file: SaveFile = { version: SAVE_VERSION, savedAt: new Date().toISOString(), state };
     const json = JSON.stringify(file);
-    this.store.setItem(SAVE_KEY + ".tmp", json);
-    const prev = this.store.getItem(SAVE_KEY);
-    if (prev && this.parse(prev)) this.store.setItem(SAVE_KEY + ".bak", prev);
-    this.store.setItem(SAVE_KEY, json);
-    this.store.removeItem(SAVE_KEY + ".tmp");
+    if (!this.safeSet(SAVE_KEY + ".tmp", json)) return file;
+    const prev = this.safeGet(SAVE_KEY);
+    if (prev && this.parse(prev)) this.safeSet(SAVE_KEY + ".bak", prev);
+    this.safeSet(SAVE_KEY, json);
+    try {
+      this.store.removeItem(SAVE_KEY + ".tmp");
+    } catch {
+      /* harmless: the tmp copy is identical */
+    }
     return file;
   }
 
+  /**
+   * Load the newest readable save: the main slot, then an interrupted write,
+   * then the backup. Unreadable main data is set aside (never thrown away
+   * silently) and `lastLoad` says what happened, so the game can tell the player.
+   */
   load(): SaveFile | null {
+    const main = this.safeGet(SAVE_KEY);
+    let first = true;
     for (const key of [SAVE_KEY, SAVE_KEY + ".tmp", SAVE_KEY + ".bak"]) {
-      const raw = this.store.getItem(key);
+      const raw = this.safeGet(key);
       const file = raw ? this.parse(raw) : null;
-      if (file) return file;
+      if (file) {
+        this.lastLoad = first ? "ok" : main ? "recovered" : "ok";
+        if (this.lastLoad === "recovered" && main) this.safeSet(CORRUPT_KEY, main);
+        return file;
+      }
+      if (key === SAVE_KEY) first = false;
     }
+    if (main) {
+      this.safeSet(CORRUPT_KEY, main);
+      this.lastLoad = "discarded";
+    } else this.lastLoad = "none";
     return null;
   }
 
   clear(): void {
-    for (const k of [SAVE_KEY, SAVE_KEY + ".tmp", SAVE_KEY + ".bak"]) this.store.removeItem(k);
+    for (const k of [SAVE_KEY, SAVE_KEY + ".tmp", SAVE_KEY + ".bak", CHECKPOINT_KEY])
+      try {
+        this.store.removeItem(k);
+      } catch {
+        /* storage blocked */
+      }
+  }
+
+  saveCheckpoint(state: GameStateData): void {
+    this.safeSet(CHECKPOINT_KEY, JSON.stringify({ version: SAVE_VERSION, savedAt: new Date().toISOString(), state } satisfies SaveFile));
+  }
+
+  loadCheckpoint(): SaveFile | null {
+    const raw = this.safeGet(CHECKPOINT_KEY);
+    return raw ? this.parse(raw) : null;
   }
 
   private parse(raw: string): SaveFile | null {
@@ -150,16 +238,16 @@ export class SaveSystem {
 
   loadSettings(): Settings {
     const def = defaultSettings();
-    const raw = this.store.getItem(SETTINGS_KEY);
+    const raw = this.safeGet(SETTINGS_KEY);
     if (!raw) return def;
     try {
       const s = JSON.parse(raw) as Partial<Settings>;
       const out: Settings = { ...def };
-      for (const k of ["masterVolume", "musicVolume", "sfxVolume", "mouseSensitivity", "textSpeed", "uiScale"] as const) {
-        if (isNum(s[k])) out[k] = s[k] as number;
+      for (const k of Object.keys(SETTING_RANGES) as (keyof typeof SETTING_RANGES)[]) {
+        const [lo, hi] = SETTING_RANGES[k];
+        if (isNum(s[k])) out[k] = Math.max(lo, Math.min(hi, s[k] as number));
       }
-      if (typeof s.invertY === "boolean") out.invertY = s.invertY;
-      if (typeof s.reduceMotion === "boolean") out.reduceMotion = s.reduceMotion;
+      for (const k of ["invertY", "reduceMotion", "highContrast", "readableFont", "captions"] as const) if (typeof s[k] === "boolean") out[k] = s[k] as boolean;
       if (s.quality === "low" || s.quality === "medium" || s.quality === "high") out.quality = s.quality;
       if (s.bindings && typeof s.bindings === "object") {
         const b = cloneBindings(DEFAULT_BINDINGS);
@@ -176,7 +264,7 @@ export class SaveSystem {
   }
 
   saveSettings(s: Settings): void {
-    this.store.setItem(SETTINGS_KEY, JSON.stringify(s));
+    this.safeSet(SETTINGS_KEY, JSON.stringify(s));
   }
 }
 

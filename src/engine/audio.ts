@@ -45,6 +45,8 @@ export class AudioEngine {
   private ambSource: AudioBufferSourceNode | null = null;
   private ambFilter: BiquadFilterNode | null = null;
   volumes = { master: 0.8, music: 0.7, sfx: 0.8 };
+  /** Called for every effect and music change, so the game can caption them. */
+  onSound?: (kind: string) => void;
   proximity = 1;
 
   /** Must be called from a user gesture. */
@@ -273,6 +275,7 @@ export class AudioEngine {
   }
 
   sfxPlay(kind: "pickup" | "memory" | "ui" | "step" | "jump" | "land" | "door" | "magic" | "success" | "error" | "open" | "talk" | "lift" | "crank" | "trust" | "card" | "offkey"): void {
+    this.onSound?.(kind);
     if (!this.ctx) return;
     const t = this.ctx.currentTime + 0.005;
     const v = 1 + (Math.random() - 0.5) * 0.16;
@@ -344,6 +347,7 @@ export class AudioEngine {
   setTrack(track: MusicTrack): void {
     if (track === this.track) return;
     this.track = track;
+    this.onSound?.(`track:${track}`);
     if (this.ctx) this.startTrack(track);
   }
 

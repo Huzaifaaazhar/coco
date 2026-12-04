@@ -23,6 +23,11 @@ import { buildMarket } from "./scenes/market";
 import { buildPlaza } from "./scenes/plaza";
 import { buildHome } from "./scenes/home";
 import { buildStreet } from "./scenes/street";
+import { buildQuiet } from "./scenes/quiet";
+import { ENDINGS, epilogue, loadProfile, memoryTally, recordEnding, resolveEnding, saveProfile, type EndingId } from "./systems/endings";
+import { questStatus } from "./systems/quests";
+import { PetalDrift } from "./engine/decor";
+import { Storybook, type Page } from "./ui/storybook";
 import type { GameContext, GameScene, Interactable, MusicTarget } from "./scenes/types";
 import { Arrangement } from "./systems/arrangement";
 import { check } from "./systems/conditions";
@@ -38,7 +43,7 @@ import { Journal } from "./ui/journal";
 import { Menus } from "./ui/menus";
 import { ArrangementView, RhythmView } from "./ui/puzzles";
 
-type Mode = "loading" | "title" | "playing" | "paused" | "dialogue" | "journal" | "cutscene" | "lesson" | "transition" | "rhythm" | "arrange";
+type Mode = "loading" | "title" | "playing" | "paused" | "dialogue" | "journal" | "cutscene" | "lesson" | "transition" | "rhythm" | "arrange" | "story";
 
 const SCENES: Record<string, (ctx: GameContext) => GameScene> = {
   home: buildHome,
@@ -49,6 +54,36 @@ const SCENES: Record<string, (ctx: GameContext) => GameScene> = {
   garden: buildGarden,
   bridges: buildBridges,
   archive: buildArchive,
+  quiet: buildQuiet,
+};
+
+/** The characters needed before the first scene can show; the rest load in the background. */
+const CORE_CHARACTERS = ["nico", "abuela_ines", "don_teo", "paloma"] as const;
+
+/** Captions for sounds and music (accessibility option). */
+const SOUND_CAPTIONS: Record<string, string> = {
+  door: "[a door opens]",
+  magic: "[a shimmer of bells]",
+  success: "[a bright chord]",
+  error: "[a sour note]",
+  memory: "[a music box chimes: a memory]",
+  trust: "[a warm chord]",
+  lift: "[a bell-lift rattles]",
+  crank: "[a crank turns]",
+  pickup: "[a soft chime]",
+  offkey: "[an off-key twang]",
+  "track:home": "♪ a tender waltz on a music box",
+  "track:street": "♪ a lively street band",
+  "track:afterlife": "♪ slow, glittering bells",
+  "track:market": "♪ a bustling marimba dance",
+  "track:plaza": "♪ a brass-band two-step",
+  "track:garden": "♪ a moonlit waltz",
+  "track:bridges": "♪ an airy, climbing guitar",
+  "track:archive": "♪ low drones and a ticking clock",
+  "track:quiet": "♪ near silence; a clock that keeps stopping",
+  "track:dawn": "♪ open guitar at first light",
+  "track:finale": "♪ the whole song, as a waltz",
+  "track:title": "♪ a tender waltz",
 };
 
 const TITLE_FOCUS = new THREE.Vector3(-1.5, 2.6, -57);
@@ -83,7 +118,12 @@ export class Game {
   private input: Input;
   private audio = new AudioEngine();
   private assets = new Assets();
-  private saves = new SaveSystem(browserStore());
+  private store = browserStore();
+  private saves = new SaveSystem(this.store);
+  private story: Storybook;
+  private charactersReady: Promise<void> = Promise.resolve();
+  private lastCaption = "";
+  private lastCaptionAt = 0;
   private settings: Settings;
   private state = new GameState();
   private hud: Hud;
@@ -145,6 +185,10 @@ export class Game {
     this.journal = new Journal(ui, this.state);
     this.rhythmView = new RhythmView(ui);
     this.arrangeView = new ArrangementView(ui);
+    this.story = new Storybook(ui);
+    this.story.onSound = () => this.audio.sfxPlay("ui");
+    this.renderer.adaptive = !opts.e2e;
+    this.audio.onSound = (k) => this.captionSound(k);
     this.arrangeView.onCheck = () => this.checkArrangement();
     this.arrangeView.onHint = () => this.arrangementHint();
     this.arrangeView.onLeave = () => this.closeArrangement(false);
@@ -152,6 +196,10 @@ export class Game {
     this.menus = new Menus(ui, this.settings, this.input, {
       newGame: () => this.newGame(),
       continueGame: () => this.continueGame(),
+      finalChoice: () => this.returnToFinalChoice(),
+      playOpening: () => void this.playOpening(),
+      titleInfo: () => this.titleInfo(),
+      pauseInfo: () => this.pauseInfo(),
       resume: () => this.resume(),
       save: () => {
         this.saveNow();
@@ -222,7 +270,12 @@ export class Game {
   // ======================================================================= boot
   async boot(): Promise<void> {
     this.menus.setLoading(0.05, "Lighting the candles…");
-    await this.assets.loadCharacters(CHARACTER_IDS, (d, t) => this.menus.setLoading(0.05 + 0.85 * (d / t), `Waking the family… ${d}/${t}`));
+    // only the family and the street are needed to start; everyone else arrives while the title screen shows
+    await this.assets.loadCharacters(CORE_CHARACTERS, (d, t) => this.menus.setLoading(0.05 + 0.85 * (d / t), `Waking the family… ${d}/${t}`));
+    this.charactersReady = this.assets.loadCharacters(CHARACTER_IDS).catch((e) => {
+      console.error(e);
+      this.hud.hint("Some characters could not be loaded. Try reloading the page.", 8);
+    });
     this.player = new Player(this.assets.character("nico"), this.audio);
     this.player.onRespawn = () => {
       this.hud.hint("Whoa — careful near the edge!", 3);
@@ -262,7 +315,7 @@ export class Game {
   private showTitle(): void {
     this.mode = "title";
     this.hud.setVisible(false);
-    this.menus.showTitle(this.saves.hasSave());
+    this.menus.showTitle();
     // the title screen sits over a slow orbit of the celebration street
     if (!this.current || this.current.id !== "street") this.loadScene("street", "from_home", true);
     this.audio.setTrack("title");
@@ -270,24 +323,117 @@ export class Game {
 
   private async newGame(): Promise<void> {
     this.audio.unlock();
+    this.menus.hideTitle();
+    await this.playOpening(false);
     this.saves.clear();
     this.state.load(emptyState());
-    this.menus.hideTitle();
     await this.goTo("home", "start", true);
+  }
+
+  /** The storybook prologue, over the slowly turning street. Skippable. */
+  private async playOpening(backToTitle = true): Promise<void> {
+    this.menus.hideTitle();
+    this.mode = "story";
+    const pages: Page[] = [
+      {
+        kicker: "Songs Beyond the Marigold Bridge",
+        text: "Every year, on the night the marigolds bloom, the Calle de las Velas leaves every door open and every candle lit, so the remembered can find their way home.",
+      },
+      { text: "In Casa Altamar, Abuela Inés keeps an ofrenda for everyone the family has loved. Every frame holds a face — except the one at the very top, which has been fading all year." },
+      { text: "The Altamars have a song. Everybody hums it. Nobody remembers who wrote it, or how it ends." },
+      { text: "Tonight Nico Altamar — twelve years old, owner of one five-string guitarrita and absolutely no stage experience — is supposed to play at the plaza." },
+      { cls: "title-page", title: "He is about to find out how the song ends.", accent: "#FF9A1F" },
+    ];
+    await this.story.play(pages);
+    this.story.hide();
+    const p = loadProfile(this.store);
+    if (!p.seenOpening) saveProfile(this.store, { ...p, seenOpening: true });
+    if (this.mode === "story") {
+      this.mode = "title";
+      if (backToTitle) this.menus.showTitle();
+    }
   }
 
   private async continueGame(): Promise<void> {
     this.audio.unlock();
     const file = this.saves.load();
     if (!file) {
-      this.hud.hint("No save found — starting a new game.", 3);
+      this.hud.hint(this.saves.lastLoad === "discarded" ? "Your save couldn't be read, so a new game has started. (The damaged data was set aside, not deleted.)" : "No save found — starting a new game.", 7);
       return this.newGame();
     }
-    this.state.load(file.state);
+    await this.resumeFrom(file.state);
+    this.hud.hint(this.saves.lastLoad === "recovered" ? "Your last save was damaged, so the previous one was loaded instead." : "Welcome back.", this.saves.lastLoad === "recovered" ? 7 : 2.5);
+  }
+
+  private async resumeFrom(data: ReturnType<GameState["toJSON"]>, scene?: string, spawn?: string): Promise<void> {
+    this.state.load(data);
     this.menus.hideTitle();
-    const pos = file.state.position;
-    await this.goTo(file.state.scene in SCENES ? file.state.scene : "home", file.state.spawn, true, pos ? new THREE.Vector3(...pos) : undefined, file.state.yaw);
-    this.hud.hint("Welcome back.", 2.5);
+    this.menus.closeOverlay();
+    const id = scene ?? (data.scene in SCENES ? data.scene : "home");
+    const pos = !scene && data.position ? new THREE.Vector3(...data.position) : undefined;
+    await this.goTo(id, spawn ?? data.spawn, true, pos, scene ? undefined : data.yaw);
+  }
+
+  /** Load the checkpoint written just before the final choice, and put the choice in front of the player again. */
+  private async returnToFinalChoice(): Promise<void> {
+    this.audio.unlock();
+    const cp = this.saves.loadCheckpoint();
+    if (!cp) return;
+    await this.resumeFrom(cp.state, "quiet", "gate");
+    const cel = this.current?.npcs.find((n) => n.id === "celestina");
+    this.after(0.4, () => this.talk("final_choice", cel));
+  }
+
+  private titleInfo() {
+    const file = this.saves.hasSave() ? this.saves.load() : null;
+    let save: string | null = null;
+    if (file) {
+      const st = new GameState(file.state);
+      const q = currentQuest(QUESTS, st, file.state.scene);
+      const where = PLACES[file.state.scene]?.name ?? "";
+      const chapter = st.has("game_complete") ? "The song is whole" : q ? q.quest.chapter : where;
+      save = `${chapter}${where && !chapter.includes(where) ? ` · ${where}` : ""} — ${formatTime(file.state.playtime)}`;
+    }
+    return { save, checkpoint: this.saves.loadCheckpoint() !== null, endings: loadProfile(this.store).endings };
+  }
+
+  private pauseInfo() {
+    const q = currentQuest(QUESTS, this.state, this.current?.id);
+    return {
+      chapter: q ? `${q.quest.chapter} — ${q.quest.title}` : PLACES[this.current?.id ?? ""]?.name ?? "",
+      objective: q?.current?.text ?? this.fallbackObjective()[0],
+      optional: this.optionalLeft(),
+      playtime: formatTime(this.state.playtime),
+    };
+  }
+
+  /** Optional objectives still open in quests that have started. */
+  private optionalLeft(): number {
+    let n = 0;
+    for (const q of QUESTS) {
+      const s = questStatus(q, this.state);
+      if (!s.active) continue;
+      if (q.id === "quiet" && s.complete) continue;
+      n += q.objectives.filter((o) => o.optional && !s.doneIds.includes(o.id)).length;
+    }
+    return n;
+  }
+
+  private fallbackObjective(): [string, string] {
+    if (this.state.has("game_complete")) return ["The song is whole. Wander as long as you like — or start again for another ending.", "Songs Beyond the Marigold Bridge"];
+    if (this.state.has("chapter1_complete")) return ["Explore the City of the Remembered", "The City of the Remembered awaits"];
+    return ["Explore", "Casa Altamar"];
+  }
+
+  private captionSound(kind: string): void {
+    if (!this.settings.captions || !this.isInGame()) return;
+    const text = SOUND_CAPTIONS[kind];
+    if (!text) return;
+    const now = performance.now();
+    if (text === this.lastCaption && now - this.lastCaptionAt < 900) return;
+    this.lastCaption = text;
+    this.lastCaptionAt = now;
+    this.hud.caption(text);
   }
 
   private quitToTitle(): void {
@@ -302,8 +448,11 @@ export class Game {
   }
 
   private isInGame(): boolean {
-    return this.mode !== "loading" && this.mode !== "title";
+    return this.mode !== "loading" && this.mode !== "title" && !(this.mode === "story" && this.backdrop);
   }
+
+  /** The current scene is only the slowly turning backdrop behind the title screen. */
+  private backdrop = false;
 
   // ======================================================================= scenes
   private async goTo(id: string, spawn: string, fromTitle = false, pos?: THREE.Vector3, yaw?: number): Promise<void> {
@@ -313,6 +462,7 @@ export class Game {
     this.player.setMode("locked");
     if (!fromTitle) this.audio.sfxPlay("door");
     await this.hud.fadeOut();
+    await this.charactersReady;
     this.loadScene(id, spawn, false, pos, yaw);
     this.hud.setVisible(true);
     this.player.setMode("free");
@@ -343,6 +493,7 @@ export class Game {
     this.applyStrings();
     this.hintKey = "";
     this.player.root.visible = !backdrop;
+    this.backdrop = backdrop;
     this.camera.setProfile(CAMERA_PROFILES[s.env.camera]);
     this.camera.snap(backdrop ? TITLE_FOCUS : p, y + Math.PI);
     this.camera.setFocus(null);
@@ -381,7 +532,9 @@ export class Game {
   // ======================================================================= frame loop
   private frame(timestamp: number): void {
     this.clock.update(timestamp);
-    const dt = Math.min(0.05, this.clock.getDelta());
+    const raw = this.clock.getDelta();
+    this.renderer.adapt(raw);
+    const dt = Math.min(0.05, raw);
     this.time += dt;
     const s = this.current;
     if (!s) return;
@@ -413,7 +566,7 @@ export class Game {
       if (this.input.held("camDown")) dy += 1.1 * dt;
       dx += this.input.padLook.x * 2.4 * dt * sens;
       dy += this.input.padLook.y * 1.5 * dt * sens * (this.settings.invertY ? -1 : 1);
-      if (this.mode === "title") dx = dt * 0.05;
+      if (this.mode === "title" || (this.mode === "story" && this.backdrop)) dx = dt * 0.05;
       this.camera.orbit(dx, dy, this.time);
       if (this.input.wheel) this.camera.zoom = THREE.MathUtils.clamp(this.camera.zoom + this.input.wheel * 0.08, 0.6, 1.5);
 
@@ -429,7 +582,7 @@ export class Game {
       if (this.lesson) this.lesson.update(dt);
       if (this.mode === "rhythm") this.updateRhythm(dt);
 
-      const target = this.mode === "title" ? TITLE_FOCUS : this.player.position;
+      const target = this.backdrop ? TITLE_FOCUS : this.player.position;
       this.camera.update(dt, target, this.player.yaw, this.player.isMoving, this.time, s.world, this.settings.reduceMotion);
       this.audio.setProximity(s.musicProximity ? s.musicProximity(this.player.position) : 0);
 
@@ -499,6 +652,11 @@ export class Game {
         break;
       case "arrange":
         this.arrangeKeys();
+        break;
+      case "story":
+        if (this.story.choosing) this.padNav(this.story.el, null);
+        else if (i.pressed("interact") || i.pressed("jump") || i.keyPressed("instrument")) this.story.next();
+        else if (i.pressed("pause")) this.story.skip();
         break;
       case "dialogue": {
         const choosing = this.runner?.view().kind === "choices";
@@ -633,6 +791,11 @@ export class Game {
       console.warn(`No dialogue ${id}`);
       return;
     }
+    // every ending can be reached from one playthrough: remember the moment before the choice
+    if (id === "final_choice" && !this.state.has("final_choice_made")) {
+      this.saveNow();
+      this.saves.saveCheckpoint(this.state.toJSON());
+    }
     this.runner = new DialogueRunner(script, this.state, (e) => this.pendingEvents.push(e));
     this.talkingTo = npc ?? null;
     this.mode = "dialogue";
@@ -712,6 +875,12 @@ export class Game {
         break;
       case "hint:play_here":
         this.hud.hint(`Raise your guitarrita here (<kbd>${this.key("instrument")}</kbd>) and play the tune. Your journal (<kbd>${this.key("journal")}</kbd>) lists the songs you know.`, 7);
+        break;
+      case "finale:homeward":
+        void this.goTo("afterlife", "return");
+        break;
+      case "ending:play":
+        void this.playEnding();
         break;
       case "teo:lesson":
         this.startLesson("calling_tune", this.current?.npcs.find((n) => n.id === "teo") ?? null, "teo");
@@ -1270,11 +1439,97 @@ export class Game {
   private refreshHud(): void {
     if (!this.isInGame()) return;
     const q = currentQuest(QUESTS, this.state, this.current?.id);
-    this.hud.setObjective(q, this.state.has("part2_complete") ? "Part Two complete — the Quiet Quarter awaits in Part Three." : this.state.has("chapter1_complete") ? "Explore the City of the Remembered" : "Explore");
+    const [fallback, fallbackTitle] = this.fallbackObjective();
+    this.hud.setObjective(q, fallback, this.optionalLeft(), fallbackTitle);
     this.hud.setKeys(this.settings.bindings, this.player.hasGuitar, this.input.padActive);
     const text = q?.current?.text ?? "";
     if (text && text !== this.questText && this.questText) this.audio.sfxPlay("ui");
     this.questText = text;
+  }
+
+  // ======================================================================= the ending
+  /** Wait on the game clock (respects pause). */
+  private wait(seconds: number): Promise<void> {
+    return new Promise((r) => this.after(seconds, r));
+  }
+
+  private async playEnding(): Promise<void> {
+    if (this.state.has("game_complete") || this.mode === "story") return;
+    const id: EndingId = resolveEnding(this.state) ?? "leave";
+    const e = ENDINGS[id];
+    this.state.set("game_complete");
+    this.state.set(`ending_${id}`);
+    const isNew = recordEnding(this.store, id);
+    this.saveNow();
+    this.lowerInstrument();
+    this.audio.setTrack("finale");
+    this.celebrate();
+    const focus = this.current?.id === "home" ? new THREE.Vector3(0, 1.9, -3.8) : new THREE.Vector3(0, 2.2, -31);
+    this.cinematic(focus, 60);
+    await this.wait(3.2);
+    this.mode = "story";
+    this.hud.setVisible(false);
+    this.input.exitPointerLock();
+    const cards = epilogue(this.state);
+    const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const pages: Page[] = [
+      { kicker: "Ending", title: e.title, text: e.tagline, cls: "title-page", accent: e.colour },
+      ...e.beats.map((b): Page => ({ text: b, accent: e.colour })),
+      { cls: "closing", title: e.closing, accent: e.colour },
+      {
+        kicker: "Afterwards",
+        cls: "epilogue",
+        accent: e.colour,
+        html: cards.map(([who, what]) => `<div class="epi"><b>${esc(who)}</b><span>${esc(what)}</span></div>`).join(""),
+      },
+      {
+        kicker: "Songs Beyond the Marigold Bridge",
+        cls: "credits",
+        accent: e.colour,
+        html: [
+          "<p><b>An original story</b> about a family song, three generations and one very long night.</p>",
+          "<p><b>Characters</b> modelled, rigged and animated procedurally in Blender.</p>",
+          "<p><b>World</b> built by hand in three.js. <b>Music and sound</b> synthesised live with the Web Audio API — no recordings.</p>",
+          "<p><b>The Altamar family</b> Nico · Abuela Inés · Amalia · Celestina</p>",
+          "<p><b>With</b> Don Teo · Paloma · Señora Pilar · Warden Ofelio · Marisol · Lucho · Doña Quica · Maestro Ruperto · Chela · Rosalba · Pita · Archivist Severo · the Quiet Ones</p>",
+          "<p class='thanks'>Thank you for playing.</p>",
+        ].join(""),
+      },
+    ];
+    await this.story.play(pages);
+    const profile = loadProfile(this.store);
+    const { found, total } = memoryTally(this.state);
+    const buttons = [
+      { id: "title", label: "Return to the title screen" },
+      { id: "explore", label: "Stay a while (keep exploring)" },
+    ];
+    const cp = this.saves.loadCheckpoint() !== null;
+    if (cp) buttons.push({ id: "again", label: "Return to the final choice" });
+    const choice = await this.story.choose(
+      {
+        kicker: isNew ? "New ending found" : "Ending",
+        title: e.title,
+        accent: e.colour,
+        html: `<p>Endings found: <b>${profile.endings.length} of ${Object.keys(ENDINGS).length}</b>. Memories recovered: <b>${found} of ${total}</b>.</p><p>${profile.endings.length < Object.keys(ENDINGS).length ? (cp ? "Other endings wait behind other choices — and behind how much Amalia trusts you." : "Other endings wait behind other choices.") : "You have found every ending."}</p>`,
+      },
+      buttons,
+    );
+    this.story.hide();
+    this.camera.setFocus(null);
+    this.timers = [];
+    if (choice === "title") {
+      this.mode = "playing";
+      this.quitToTitle();
+    } else if (choice === "again") {
+      this.mode = "playing";
+      this.showTitle();
+      await this.returnToFinalChoice();
+    } else {
+      this.mode = "playing";
+      this.player.setMode("free");
+      this.hud.setVisible(true);
+      this.refreshHud();
+    }
   }
 
   // ======================================================================= menus
@@ -1315,7 +1570,11 @@ export class Game {
     if (this.current) this.renderer.setBloom(this.current.env.bloom, 0.85);
     this.dialogue.speed = s.textSpeed;
     document.documentElement.style.setProperty("--ui-scale", String(s.uiScale));
+    document.documentElement.style.setProperty("--text-scale", String(s.textScale));
     document.body.classList.toggle("reduce-motion", s.reduceMotion);
+    document.body.classList.toggle("high-contrast", s.highContrast);
+    document.body.classList.toggle("readable-font", s.readableFont);
+    PetalDrift.calm = s.reduceMotion;
     if (this.isInGame()) this.refreshHud();
     if (persist) this.saves.saveSettings(s);
   }
@@ -1370,6 +1629,16 @@ export class Game {
       nearbyTargets: () => this.nearbyTargets().map((t) => t.id),
       waypoint: () => (document.getElementById("waypoint")?.hidden ? null : (document.getElementById("waypoint")?.textContent ?? null)),
       renderInfo: () => ({ ...this.renderer.renderer.info.render, programs: this.renderer.renderer.info.programs?.length ?? 0 }),
+      story: () => ({ active: this.story.active, page: this.story.page, choosing: this.story.choosing }),
+      storyNext: () => this.story.next(),
+      profile: () => loadProfile(this.store),
+      saveStatus: () => this.saves.lastLoad,
+      ending: () => resolveEnding(this.state),
+      npc: (id: string) => {
+        const n = this.current?.npcs.find((x) => x.id === id);
+        return n ? { x: n.position.x, y: n.position.y, z: n.position.z, visible: n.root.visible } : null;
+      },
+      trustSet: (who: string, v: number) => this.state.changeTrust(who, v - this.state.trust(who), "test"),
     };
   }
 }
@@ -1392,4 +1661,10 @@ function noteTexture(n: number): THREE.CanvasTexture {
   t.colorSpace = THREE.SRGBColorSpace;
   noteTexCache.set(n, t);
   return t;
+}
+
+function formatTime(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const h = Math.floor(m / 60);
+  return h ? `${h}h ${String(m % 60).padStart(2, "0")}m` : `${m}m`;
 }

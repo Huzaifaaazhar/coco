@@ -285,6 +285,8 @@ export class Marigolds {
 // Drifting petals (Points) — ambient life in every scene
 // ---------------------------------------------------------------------------
 export class PetalDrift {
+  /** Reduced motion: petals drift at a quarter of the speed. */
+  static calm = false;
   readonly points: THREE.Points;
   private vel: Float32Array;
   constructor(
@@ -317,6 +319,10 @@ export class PetalDrift {
   }
 
   update = (dt: number, t: number): void => {
+    if (PetalDrift.calm) {
+      dt *= 0.25;
+      t *= 0.25;
+    }
     const pos = this.points.geometry.attributes.position as THREE.BufferAttribute;
     const arr = pos.array as Float32Array;
     const b = this.bounds;

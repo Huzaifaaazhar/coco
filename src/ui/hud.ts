@@ -26,10 +26,12 @@ export class Hud {
   private strings = 5;
   private hintTimer = 0;
   private lastObjective = "";
+  private captions: HTMLElement;
   onNoteClick?: (n: number) => void;
 
   constructor(parent: HTMLElement) {
-    this.objective = h("div", { id: "objective", role: "status", "aria-live": "polite" }, h("div", { class: "chapter" }), h("div", { class: "quest" }), h("div", { class: "text" }));
+    this.objective = h("div", { id: "objective", role: "status", "aria-live": "polite" }, h("div", { class: "chapter" }), h("div", { class: "quest" }), h("div", { class: "text" }), h("div", { class: "optional", hidden: true }));
+    this.captions = h("div", { id: "captions", "aria-live": "polite" });
     this.keys = h("div", { id: "hud-keys" });
     this.prompt = h("div", { id: "prompt", hidden: true, role: "status" });
     this.hintEl = h("div", { id: "hint", role: "status", "aria-live": "polite" });
@@ -52,7 +54,7 @@ export class Hud {
     this.lesson = h("div", { id: "lesson", class: "panel papel-edge", hidden: true });
     this.chapter = h("div", { id: "chapter-card" });
     this.fade = h("div", { id: "fade" });
-    this.root = h("div", { id: "hud" }, this.objective, this.waypoint, this.keys, this.prompt, this.hintEl, this.toasts, this.notebar, this.lesson, this.chapter);
+    this.root = h("div", { id: "hud" }, this.objective, this.waypoint, this.keys, this.prompt, this.hintEl, this.toasts, this.notebar, this.lesson, this.chapter, this.captions);
     parent.append(this.root, this.fade);
   }
 
@@ -60,14 +62,17 @@ export class Hud {
     this.root.hidden = !v;
   }
 
-  setObjective(status: QuestStatus | null, fallback: string): void {
+  setObjective(status: QuestStatus | null, fallback: string, optionalLeft = 0, fallbackTitle = "The City of the Remembered awaits"): void {
     const chapter = this.objective.querySelector(".chapter")!;
     const quest = this.objective.querySelector(".quest")!;
     const text = this.objective.querySelector(".text")!;
+    const opt = this.objective.querySelector(".optional") as HTMLElement;
     const t = status?.current?.text ?? fallback;
-    chapter.textContent = status?.quest.chapter ?? "Chapter I complete";
-    quest.textContent = status?.quest.title ?? "The City of the Remembered awaits";
+    chapter.textContent = status?.quest.chapter ?? "Free roam";
+    quest.textContent = status?.quest.title ?? fallbackTitle;
     text.textContent = t;
+    opt.hidden = optionalLeft === 0;
+    opt.textContent = `+ ${optionalLeft} optional ${optionalLeft === 1 ? "task" : "tasks"} (journal)`;
     if (t !== this.lastObjective) {
       if (this.lastObjective) {
         this.objective.classList.remove("flash");
@@ -224,6 +229,14 @@ export class Hud {
 
   hideLesson(): void {
     this.lesson.hidden = true;
+  }
+
+  /** A short caption for a sound or a change of music (accessibility option). */
+  caption(text: string): void {
+    const line = h("div", { class: "caption" }, text);
+    this.captions.append(line);
+    while (this.captions.children.length > 3) this.captions.firstElementChild?.remove();
+    window.setTimeout(() => line.remove(), 3200);
   }
 
   // ---------------------------------------------------------- cards & fades

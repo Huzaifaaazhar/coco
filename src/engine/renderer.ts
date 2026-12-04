@@ -39,6 +39,12 @@ export class Renderer {
   private bloom: UnrealBloomPass | null = null;
   readonly grade = new ShaderPass(GradeShader);
   quality: Quality;
+  /** Lower the resolution a little when frames are slow, and raise it again when there is headroom. */
+  adaptive = true;
+  private dprMax = 1;
+  private dprScale = 1;
+  private slow = 0;
+  private fast = 0;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -55,8 +61,9 @@ export class Renderer {
 
   applyQuality(q: Quality): void {
     this.quality = q;
-    const dpr = Math.min(window.devicePixelRatio || 1, q === "high" ? 2 : q === "medium" ? 1.5 : 1);
-    this.renderer.setPixelRatio(dpr);
+    this.dprMax = Math.min(window.devicePixelRatio || 1, q === "high" ? 2 : q === "medium" ? 1.5 : 1);
+    this.dprScale = 1;
+    this.renderer.setPixelRatio(this.dprMax);
     this.renderer.shadowMap.enabled = q !== "low";
     this.composer?.dispose();
     this.composer = null;
@@ -70,6 +77,31 @@ export class Renderer {
       this.composer.addPass(this.grade);
     }
     this.resize();
+  }
+
+  /** Feed the real (unclamped) frame time; adjusts the pixel ratio between 60% and 100% of the quality's maximum. */
+  adapt(frameSeconds: number): void {
+    if (!this.adaptive || frameSeconds > 0.5) return;
+    if (frameSeconds > 1 / 38) {
+      this.slow += frameSeconds;
+      this.fast = 0;
+    } else if (frameSeconds < 1 / 70) {
+      this.fast += frameSeconds;
+      this.slow = Math.max(0, this.slow - frameSeconds);
+    } else this.slow = Math.max(0, this.slow - frameSeconds * 0.5);
+    let next = this.dprScale;
+    if (this.slow > 2 && this.dprScale > 0.6) next = Math.max(0.6, this.dprScale - 0.15);
+    else if (this.fast > 5 && this.dprScale < 1) next = Math.min(1, this.dprScale + 0.1);
+    if (next !== this.dprScale) {
+      this.dprScale = next;
+      this.slow = this.fast = 0;
+      this.renderer.setPixelRatio(Math.max(0.5, this.dprMax * next));
+      this.resize();
+    }
+  }
+
+  get resolutionScale(): number {
+    return this.dprScale;
   }
 
   setBloom(strength: number, threshold = 0.92): void {
