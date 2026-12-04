@@ -515,6 +515,7 @@ export class Game {
     for (const t of s.triggers) t.inside = false;
     // warm up: run one update so animated decor is placed before the fade-in
     for (const u of s.updatables) u(0.016, this.time);
+    this.renderer.precompile(s.scene, this.camera.camera);
   }
 
   private addMarker(target: Interactable): void {

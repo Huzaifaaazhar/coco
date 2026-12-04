@@ -124,6 +124,24 @@ export class Renderer {
     return w / Math.max(1, h);
   }
 
+  /**
+   * Compile every material in the scene now (behind the loading fade) rather
+   * than the first time each one comes into view, which shows up as a hitch.
+   * Compiled against the same target the real frame draws into, so the
+   * shader variants match.
+   */
+  precompile(scene: THREE.Scene, camera: THREE.Camera): void {
+    const r = this.renderer;
+    const prev = r.getRenderTarget();
+    if (this.composer) r.setRenderTarget(this.composer.readBuffer);
+    try {
+      r.compile(scene, camera);
+    } catch {
+      /* best effort: anything missed compiles on first use as before */
+    }
+    r.setRenderTarget(prev);
+  }
+
   render(scene: THREE.Scene, camera: THREE.Camera): void {
     if (this.composer && this.renderPass) {
       this.renderPass.scene = scene;
