@@ -241,6 +241,8 @@ try {
   // the clock tower stair
   await walkTo(-7.4, -17.4, 0.5, { label: "back out through the lines" });
   await walkTo(-7.4, -13, 0.5, { label: "between the lines" });
+  await walkTo(-14.8, -13, 0.5, { label: "back round the end of the first line" });
+  await walkTo(-14.8, -9, 0.5, { label: "to the yard gate side" });
   await walkTo(-4, -9, 0.5, { label: "out of the yard" });
   await walkTo(3, -18.4, 0.5, { label: "into the tower square" });
   await walkTo(9.4, -18.6, 0.35, { label: "to the foot of the stair" });
