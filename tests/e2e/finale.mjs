@@ -152,6 +152,15 @@ async function homeEnding(expected, pick, { picks = [] } = {}) {
   return readEnding(expected, pick);
 }
 
+async function quitToTitle() {
+  await page.keyboard.press("Escape");
+  await wait(300);
+  await page.click("#menu button:has-text('Quit to Title')");
+  await wait(200);
+  await page.click('[data-test="confirm-yes"]');
+  await waitFor(() => window.__SBMB.mode() === "title", "quit to title");
+}
+
 try {
   // ------------------------------------------------------------------ boot, title, opening
   await page.addInitScript(() => {
@@ -474,7 +483,9 @@ try {
   const after = await S();
   expect(after.scene === "home" && after.flags.length === before.flags.length && after.flags.includes("game_complete"), "Continue restores the finished game exactly");
 
-  // damage the main save: the backup is used, and the player is told
+  // damage the main save: the backup is used, and the player is told.
+  // (Quit to the title first: in game, closing the page saves, which would repair the damage.)
+  await quitToTitle();
   await page.evaluate(() => localStorage.setItem("sbmb.save", '{"version":3,"state":{"flags":[1,2'));
   await page.reload();
   await waitFor(() => window.__SBMB && window.__SBMB.mode() === "title", "title with a damaged save", 120000);
@@ -485,6 +496,7 @@ try {
   expect((await page.evaluate(() => localStorage.getItem("sbmb.save.corrupt")))?.includes("flags"), "the damaged data is set aside, not deleted");
 
   // every slot garbage: no crash, a new game instead
+  await quitToTitle();
   await page.evaluate(() => {
     for (const k of ["sbmb.save", "sbmb.save.bak", "sbmb.save.tmp"]) localStorage.setItem(k, "\u0000garbage");
     localStorage.setItem("sbmb.profile", "not json");
