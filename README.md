@@ -23,7 +23,7 @@ The story, characters, music and art are all original. Nothing here comes from
 any film: no character designs, sets, costumes, scenes, frames, audio or
 models.
 
-![Character lineup rendered in Blender](docs/images/character_lineup.png)
+![Part One cast: Nico, Abuela Inés, Don Teo, Paloma, Señora Pilar and the street band, rendered in Blender](docs/images/character_lineup.png)
 
 | | |
 | --- | --- |
@@ -34,7 +34,7 @@ models.
 
 *Screenshots from the automated playthroughs (software-rendered, low preset).*
 
-![Part Two characters rendered in Blender](docs/images/character_lineup_city.png)
+![The Remembered of the City, rendered in Blender](docs/images/character_lineup_city.png)
 
 | | |
 | --- | --- |
@@ -42,12 +42,24 @@ models.
 | ![Plaza del Compás rhythm challenge](docs/images/rhythm.jpg) | ![Barrio de los Puentes](docs/images/bridges.jpg) |
 | ![Jardín de las Ofrendas memory loom](docs/images/loom.jpg) | ![Archivo del Olvido](docs/images/archive.jpg) |
 
-![Part Three family rendered in Blender](docs/images/character_lineup_family.png)
+![Celestina, Amalia, Nico and Abuela Inés, rendered in Blender](docs/images/character_lineup_family.png)
 
 | | |
 | --- | --- |
 | ![The Quiet Quarter](docs/images/quiet.jpg) | ![The clock tower roof](docs/images/tower.jpg) |
 | ![Dawn: the street gathers at the fountain](docs/images/ending.jpg) | ![The endings gallery](docs/images/gallery.jpg) |
+
+### In the game camera (high preset)
+
+| | |
+| --- | --- |
+| ![The street festival](docs/images/ingame/street.jpg) | ![Don Teo with the street band](docs/images/ingame/teo.jpg) |
+| ![Señora Pilar at her door](docs/images/ingame/pilar.jpg) | ![Warden Ofelio at the Bell Gate](docs/images/ingame/ofelio.jpg) |
+| ![Marisol, the spirit singer](docs/images/ingame/marisol.jpg) | ![Pita the courier in the market](docs/images/ingame/pita.jpg) |
+| ![Chela with Ruperto's band](docs/images/ingame/chela.jpg) | ![Rosalba in the Garden of Offerings](docs/images/ingame/rosalba.jpg) |
+| ![Amalia on her porch in the Quiet Quarter](docs/images/ingame/amalia.jpg) | ![Archivist Severo](docs/images/ingame/severo.jpg) |
+
+Each character's Blender turnaround and face sheet is in `docs/images/cast/`.
 
 ## Running it
 
@@ -279,21 +291,38 @@ Editor. Installing one needs an interactive Unity account login and licence
 activation, and the Unity skill says to ask before doing that. Blender 5.3 is
 available as the `bpy` Python module. So the pipeline is:
 
-- **Blender (bpy)** for the characters. `tools/blender/build_characters.py`
-  models all 8 characters from a shared primitive kit. For each one it builds
-  a 21-bone rig with skinning and authors 10 animation clips (Idle, Walk, Run,
-  Jump, Talk, Wave, Play, Dance, Cheer, Sad). It exports them to glTF
-  (`public/assets/characters/*.glb`) and renders the lineup above with
-  Cycles.
+- **Blender (bpy)** for the characters. `tools/blender/build_cast.py` builds
+  the 23-character cast from the designs in `tools/blender/cast/`. Each design
+  sets its own height, head, limbs, face shape, nose, eyes, brows, hair,
+  costume and personality, so no two characters share a body. For each one
+  the pipeline:
+  - sculpts the forms as metaballs and retopologises them with QuadriFlow;
+  - layers garments (shells, skirts, tiers, drapes, aprons, coat tails) and
+    paints their textiles into a PBR atlas (colour, normal,
+    occlusion/roughness/metal, emissive);
+  - skins the mesh to a rig with eye bones;
+  - adds face shape keys (blinks, smiles, brows, visemes);
+  - models and rigs the instrument;
+  - authors 17 clips from the character's "persona": Idle, LookAround, Walk,
+    Run, Jump, Talk, Wave, Cheer, Sad, Dance, Nod, Surprised, Laugh, Think,
+    TurnL, TurnR and Play, with IK grips on the instrument.
+
+  It exports glTF (`public/assets/characters/*.glb`) and renders a Cycles
+  turnaround and face sheet for each character (`docs/images/cast/`). The
+  Remembered have real faces with their own glowing face-paint motif;
+  `docs/ART_BIBLE.md` lists the rules.
 - **three.js + TypeScript + Vite** for the game runtime. This covers the
   environments, which are built procedurally at load time from a modular kit,
-  plus lighting, post-processing, physics, audio, UI and game logic.
+  plus lighting, post-processing, physics, audio, UI and game logic. At
+  runtime faces blink, eyes look at whoever is talking, lips move while a
+  line is on screen, and the conversation camera picks an over-the-shoulder
+  angle that no other character or wall blocks, with a soft face light.
 
 Regenerate the characters with:
 
 ```bash
 pip install bpy==5.3.0      # Python 3.13; or run the script inside Blender 5.3
-python tools/blender/build_characters.py --render
+python tools/blender/build_cast.py --render          # or: build_cast.py nico paloma --render
 ```
 
 **Source layout**
@@ -356,8 +385,11 @@ Each one gains its variation once the matching memory is restored.
 ## Known limitations
 
 - There are no touch controls; you need a keyboard and mouse, or a gamepad.
-- Character faces are painted, with no blend-shape lip sync. Dialogue is text
-  only, with no voice acting.
+- Lip movement is a generic flap driven by the text, not phoneme lip sync.
+  Dialogue is text only, with no voice acting.
+- The characters are built procedurally in Blender (metaball sculpt plus
+  painted textures), not hand-sculpted. Hair is a rigid shell skinned to the
+  head, so braids and skirts do not simulate cloth.
 - The music is a live synthesiser score, not a recorded soundtrack.
 - The automated tests use software rendering (SwiftShader). The frame rate
   there says nothing about real hardware, so performance was checked by draw

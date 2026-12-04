@@ -492,7 +492,7 @@ export function buildBridges(ctx: GameContext): GameScene {
       from_market: { pos: new THREE.Vector3(0, 0, 9.6), yaw: Math.PI },
       from_archive: { pos: new THREE.Vector3(2, 8, -26), yaw: 0 },
     },
-    env: { track: "bridges", camera: "exterior", killY: -6, bloom: 0.9, exposure: 1.1 },
+    env: { track: "bridges", camera: "exterior", killY: -6, bloom: 0.65, exposure: 1.02 },
     updatables,
     hooks,
     hints: () => {

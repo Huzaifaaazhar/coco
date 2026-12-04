@@ -32,6 +32,23 @@ export class CameraRig {
   private armLength = 5;
   private focus = new THREE.Vector3();
   private focusTarget: THREE.Vector3 | null = null;
+  private dialogSide = 1;
+  /** Swing chosen for the current conversation (radians off the speaker→player line). */
+  private dialogSwing: number | null = null;
+  /** Where other characters stand, so a conversation shot can avoid looking through them. */
+  blockers: () => THREE.Vector3[] = () => [];
+  /** For tests: the conversation swing in use, if any. */
+  get conversationSwing(): number | null {
+    return this.dialogSwing;
+  }
+  /** 0..1 while the camera is in (or easing into) a conversation shot. */
+  get conversationBlend(): number {
+    return this.dialogBlend;
+  }
+  /** The face the conversation shot is framed on. */
+  get conversationTarget(): THREE.Vector3 | null {
+    return this.focusTarget;
+  }
   private dialogBlend = 0;
   private shake = 0;
   zoom = 1;
@@ -57,6 +74,7 @@ export class CameraRig {
   /** Point the conversation camera between the player and someone else (null to release). */
   setFocus(p: THREE.Vector3 | null): void {
     this.focusTarget = p ? p.clone() : null;
+    this.dialogSwing = null;
   }
 
   addShake(amount: number): void {
@@ -82,11 +100,8 @@ export class CameraRig {
     if (this.focusTarget) {
       // conversation framing: swing to an over-the-shoulder angle so both faces read
       const toPlayer = Math.atan2(target.x - this.focusTarget.x, target.z - this.focusTarget.z);
-      let best = toPlayer + 0.65;
-      const alt = toPlayer - 0.65;
-      const dA = Math.abs(Math.atan2(Math.sin(best - this.yaw), Math.cos(best - this.yaw)));
-      const dB = Math.abs(Math.atan2(Math.sin(alt - this.yaw), Math.cos(alt - this.yaw)));
-      if (dB < dA) best = alt;
+      if (this.dialogSwing === null) this.dialogSwing = this.chooseSwing(target, this.focusTarget, toPlayer, world);
+      const best = toPlayer + this.dialogSwing;
       const d = Math.atan2(Math.sin(best - this.yaw), Math.cos(best - this.yaw));
       this.yaw += d * Math.min(1, dt * 2.5);
     }
@@ -102,7 +117,16 @@ export class CameraRig {
     const dist = p.distance * this.zoom * (1 - 0.42 * this.dialogBlend);
     const dir = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
     const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-    const pivot = this.focus.clone().addScaledVector(right, p.shoulder * (1 - this.dialogBlend * 0.5));
+    // in a conversation the shoulder offset moves to whichever side the camera swung
+    // to, so the lead is framed at the edge and never stands in front of the speaker
+    let side = 1;
+    if (this.focusTarget) {
+      const lateral = (target.x - this.focusTarget.x) * right.x + (target.z - this.focusTarget.z) * right.z;
+      side = lateral > 0 ? -1 : 1;
+    }
+    this.dialogSide = THREE.MathUtils.damp(this.dialogSide, side, 4, dt);
+    const shoulder = THREE.MathUtils.lerp(p.shoulder, p.shoulder * 0.9 * this.dialogSide, this.dialogBlend);
+    const pivot = this.focus.clone().addScaledVector(right, shoulder);
     // spring arm: shorten instantly when blocked, extend smoothly when clear
     const hit = world.raycast(pivot, dir, dist + 0.3) - 0.3;
     const allowed = Math.max(0.6, Math.min(dist, hit));
@@ -116,6 +140,41 @@ export class CameraRig {
     }
     this.camera.position.copy(pos);
     this.camera.lookAt(pivot.x, pivot.y - 0.15, pivot.z);
+  }
+
+  /**
+   * Pick the conversation angle once: the swing nearest the current view whose
+   * sight lines to both faces are not blocked by another character.
+   */
+  private chooseSwing(player: THREE.Vector3, speaker: THREE.Vector3, toPlayer: number, world: CollisionWorld): number {
+    const dist = this.profile.distance * this.zoom * 0.58;
+    const mid = new THREE.Vector3((player.x + speaker.x) / 2, 0, (player.z + speaker.z) / 2);
+    const others = this.blockers().filter((b) => Math.hypot(b.x - speaker.x, b.z - speaker.z) > 0.35 && Math.hypot(b.x - player.x, b.z - player.z) > 0.35);
+    const segDist = (ax: number, az: number, bx: number, bz: number, px: number, pz: number): number => {
+      const vx = bx - ax, vz = bz - az;
+      const t = THREE.MathUtils.clamp(((px - ax) * vx + (pz - az) * vz) / (vx * vx + vz * vz || 1), 0, 1);
+      return Math.hypot(ax + vx * t - px, az + vz * t - pz);
+    };
+    let best = 0.8, bestScore = Infinity;
+    for (const swing of [0.8, -0.8, 1.15, -1.15, 0.5, -0.5, 1.5, -1.5]) {
+      const yaw = toPlayer + swing;
+      const cx = mid.x + Math.sin(yaw) * dist, cz = mid.z + Math.cos(yaw) * dist;
+      let blocked = 0;
+      for (const o of others) {
+        if (Math.hypot(cx - o.x, cz - o.z) < 1.35) blocked++; // the camera would sit inside someone
+        if (segDist(cx, cz, speaker.x, speaker.z, o.x, o.z) < 0.5) blocked++;
+        if (segDist(cx, cz, player.x, player.z, o.x, o.z) < 0.4) blocked++;
+      }
+      // walls: a swing whose arm would be cut short puts the lens against someone's head
+      const eye = new THREE.Vector3(mid.x, player.y + this.profile.height, mid.z);
+      const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(yaw) * Math.cos(this.pitch));
+      const room = world.raycast(eye, dir, dist + 0.3) - 0.3;
+      if (room < dist * 0.75) blocked += room < dist * 0.4 ? 2 : 1;
+      const turn = Math.abs(Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)));
+      const score = blocked * 10 + turn + Math.abs(Math.abs(swing) - 0.8);
+      if (score < bestScore) { bestScore = score; best = swing; }
+    }
+    return best;
   }
 
   /** Forward vector on the ground plane (for camera-relative movement). */

@@ -337,7 +337,7 @@ export function buildPlaza(ctx: GameContext): GameScene {
       from_market: { pos: new THREE.Vector3(-R + 4.2, 0, 0), yaw: Math.PI / 2 },
       stage: { pos: new THREE.Vector3(STAGE.x + 0.9, STAGE.h, STAGE.z + 1.4), yaw: 0 },
     },
-    env: { track: "plaza", camera: "exterior", killY: -8, bloom: 0.9, exposure: 1.1 },
+    env: { track: "plaza", camera: "exterior", killY: -8, bloom: 0.65, exposure: 1.02 },
     updatables,
     hooks,
     musicProximity: (p) => Math.max(0, 1 - Math.hypot(p.x - STAGE.x, p.z - STAGE.z) / 18),

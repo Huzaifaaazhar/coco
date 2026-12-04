@@ -395,7 +395,7 @@ export function buildGarden(ctx: GameContext): GameScene {
     spawns: {
       from_market: { pos: new THREE.Vector3(0, 0, 9.4), yaw: Math.PI },
     },
-    env: { track: "garden", camera: "exterior", killY: -0.9, bloom: 1.0, exposure: 1.15 },
+    env: { track: "garden", camera: "exterior", killY: -0.9, bloom: 0.72, exposure: 1.08 },
     updatables,
     hooks,
     hints: () => {

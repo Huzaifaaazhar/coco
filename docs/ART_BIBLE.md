@@ -48,6 +48,10 @@ with deep blue-violet skies and a lot of air between foreground and background.
    on Nico (or on whoever he is talking to).
 7. **Camera** — over-the-shoulder third person, closer indoors, pulling in to a
    two-shot during dialogue, with collision so it never cuts through walls.
+   Each conversation picks its angle once: the swing nearest the current view
+   that no other character stands in and no wall cuts short. The shoulder
+   offset follows that side so Nico frames the edge instead of covering the
+   speaker. A soft warm face light rides beside the lens while anyone talks.
 
 ## Rules
 

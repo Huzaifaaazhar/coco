@@ -58,7 +58,8 @@ const SCENES: Record<string, (ctx: GameContext) => GameScene> = {
 };
 
 /** The characters needed before the first scene can show; the rest load in the background. */
-const CORE_CHARACTERS = ["nico", "abuela_ines", "don_teo", "paloma"] as const;
+// everyone the home and street scenes need (the title screen builds the street as its backdrop)
+const CORE_CHARACTERS = ["nico", "abuela_ines", "don_teo", "paloma", "pilar", "band_trumpet", "band_drum", "street_dancer"] as const;
 
 /** Captions for sounds and music (accessibility option). */
 const SOUND_CAPTIONS: Record<string, string> = {
@@ -142,6 +143,7 @@ export class Game {
   private markerGroup = new THREE.Group();
   private fx: NoteFx[] = [];
   private fxGroup = new THREE.Group();
+  private faceLight = new THREE.PointLight(0xffe4c8, 0, 6, 1.6);
   private focused: Interactable | null = null;
   private runner: DialogueRunner | null = null;
   private talkingTo: Npc | null = null;
@@ -180,6 +182,7 @@ export class Game {
     this.renderer = new Renderer(canvas, this.settings.quality);
     this.input = new Input(this.settings.bindings, canvas);
     this.camera = new CameraRig(this.renderer.aspect);
+    this.camera.blockers = () => (this.current?.npcs ?? []).filter((n) => n.root.visible).map((n) => n.position);
     this.hud = new Hud(ui);
     this.dialogue = new DialogueBox(ui);
     this.journal = new Journal(ui, this.state);
@@ -265,6 +268,18 @@ export class Game {
     });
     this.markerGroup.name = "markers";
     this.fxGroup.name = "fx";
+  }
+
+  /**
+   * A soft key from beside the lens while someone talks, as a film crew would
+   * use, so faces read even against bright lanterns and sunset skies. It always
+   * exists in the scene (at zero) so the light count never changes mid-scene.
+   */
+  private updateFaceLight(): void {
+    const blend = this.camera.conversationBlend;
+    const face = this.camera.conversationTarget;
+    this.faceLight.intensity = face ? blend * 3.2 : 0;
+    if (face) this.faceLight.position.copy(this.camera.camera.position).lerp(face, 0.4).add(new THREE.Vector3(0, 0.45, 0));
   }
 
   // ======================================================================= boot
@@ -484,7 +499,7 @@ export class Game {
     this.fxGroup.clear();
     const s = SCENES[id](this.ctx);
     this.current = s;
-    s.scene.add(this.player.root, this.markerGroup, this.fxGroup);
+    s.scene.add(this.player.root, this.markerGroup, this.fxGroup, this.faceLight);
     const spawn = s.spawns[spawnId] ?? Object.values(s.spawns)[0];
     const p = pos ?? spawn.pos;
     const y = yaw ?? spawn.yaw;
@@ -585,6 +600,7 @@ export class Game {
 
       const target = this.backdrop ? TITLE_FOCUS : this.player.position;
       this.camera.update(dt, target, this.player.yaw, this.player.isMoving, this.time, s.world, this.settings.reduceMotion);
+      this.updateFaceLight();
       this.audio.setProximity(s.musicProximity ? s.musicProximity(this.player.position) : 0);
 
       if (playing) {
@@ -1656,6 +1672,7 @@ export class Game {
         return n ? { x: n.position.x, y: n.position.y, z: n.position.z, visible: n.root.visible } : null;
       },
       audioLevels: () => this.audio.levels,
+      camera: () => ({ x: this.camera.camera.position.x, y: this.camera.camera.position.y, z: this.camera.camera.position.z, swing: this.camera.conversationSwing, blockers: this.camera.blockers().length }),
       captions: () => [...document.querySelectorAll("#captions .caption")].map((c) => c.textContent),
       objective: () => document.getElementById("objective")?.innerText ?? "",
       trustSet: (who: string, v: number) => this.state.changeTrust(who, v - this.state.trust(who), "test"),

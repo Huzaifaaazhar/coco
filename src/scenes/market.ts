@@ -326,7 +326,7 @@ export function buildMarket(ctx: GameContext): GameScene {
   leaves.build(1.3);
   tree.add(leaves.group);
   updatables.push((_dt, t) => hung.forEach((h, i) => (h.rotation.z = Math.sin(t * 1.3 + i) * 0.08)));
-  pointLight(d, 0, 4.5, -2, Palette.marigold, 22, 18);
+  pointLight(d, 0, 4.5, -2, Palette.marigold, 13, 16);
 
   // ---------------------------------------------------------------- exits
   const triggers: Trigger[] = [
@@ -512,7 +512,7 @@ export function buildMarket(ctx: GameContext): GameScene {
       from_garden: { pos: new THREE.Vector3(-8, 0, -10.8), yaw: 0 },
       from_bridges: { pos: new THREE.Vector3(7, 0, -10.8), yaw: 0 },
     },
-    env: { track: "market", camera: "exterior", killY: -8, bloom: 0.8, exposure: 1.1 },
+    env: { track: "market", camera: "exterior", killY: -8, bloom: 0.6, exposure: 1.0 },
     updatables,
     hooks,
     hints: () => {

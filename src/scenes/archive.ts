@@ -373,7 +373,7 @@ export function buildArchive(ctx: GameContext): GameScene {
       from_bridges: { pos: new THREE.Vector3(0, 0, 1.2), yaw: Math.PI },
       from_quiet: { pos: new THREE.Vector3(0, DAIS_Y, LAST_DOOR.z + 2.6), yaw: 0 },
     },
-    env: { track: "archive", camera: "exterior", killY: -6, bloom: 0.85, exposure: 1.05 },
+    env: { track: "archive", camera: "exterior", killY: -6, bloom: 0.68, exposure: 1.0 },
     updatables,
     hooks,
     hints: () => {
