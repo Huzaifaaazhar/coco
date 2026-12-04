@@ -334,7 +334,10 @@ try {
   expect(await has("choice_street"), "this time, the page is for the whole street");
   await homeward({ to: "street" });
   expect((await api(() => window.__SBMB.objective())).includes("Teo"), "objective: wake the street with Don Teo");
-  await walkTo(4, -24.5, 1.4, { run: true, label: "to Don Teo at the fountain" });
+  await walkTo(1.5, -50, 0.8, { run: true, label: "down from the arch" });
+  await walkTo(-3.5, -36, 0.8, { run: true, label: "round the fountain" });
+  await walkTo(-3.2, -24.5, 0.8, { run: true, label: "past the fountain" });
+  await walkTo(2.6, -24.2, 0.6, { label: "to Don Teo at the fountain" });
   await interact("teo", [], 1.6);
   expect(await has("teo_gathered"), "Don Teo wakes the street");
   await playing();
