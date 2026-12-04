@@ -5,3 +5,4 @@ dist/
 test-results/
 tests/e2e/output/
 __pycache__/
+tools/blender/.build/

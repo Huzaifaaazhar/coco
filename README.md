@@ -66,7 +66,7 @@ headless Chromium with the keyboard (and, in Part Two, a simulated gamepad).
 They jump the rooftop, chimney, gazebo and lily-pad routes, play every
 melody, fail and retry puzzles, and check save/continue. All of them also
 require zero console errors. They load Playwright from the environment (it is not a
-project dependency) and write screenshots to `tests/e2e/output/`. Latest runs:
+project dependency) and write screenshots to `tests/e2e/output/`. Latest runs: Part One 31/31, Part Two 87/87, Part Three 81/81 end-to-end checks; 67/67 unit tests.
 **Part One 30/30, Part Two 87/87** checks passed.
 
 You need a browser with WebGL 2. Add these to the URL if you need them:
