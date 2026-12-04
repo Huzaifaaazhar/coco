@@ -440,13 +440,13 @@ try {
   await wait(200);
   await page.click('[data-test="resume"]');
   await wait(300);
-  // captions appear for sounds
-  await raiseGuitar();
-  await playNotes([1, 2]);
-  await wait(300);
+  // captions appear for sounds (a door, and the music changing)
+  await page.evaluate(() => window.__SBMB.goTo("home", "from_street"));
+  await wait(700);
   const caps = await api(() => window.__SBMB.captions());
-  expect(caps.length > 0, "captions describe sounds", caps.join(" / "));
-  await lowerGuitar();
+  expect(caps.some((c) => c.includes("door")), "captions describe sounds", caps.join(" / "));
+  await inScene("home");
+  await wait(600);
   await interact("abuela", [], 1.3);
   await wait(200);
   await shot("f18_dialogue_large_text");
