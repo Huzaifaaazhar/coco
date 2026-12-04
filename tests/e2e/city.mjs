@@ -216,7 +216,7 @@ try {
   await wait(200);
 
   // ------------------------------------------------------------------ Lucho and the three pegs
-  await interact("lucho", [0]);
+  await interact("lucho", [0], 1.5); // his workbench is in the way of a closer approach
   expect((await has("met_lucho")) && (await trust("lucho")) === 1, "meet Lucho; promising to help raises his trust");
   expect((await page.locator(".toast.trust-up").count()) > 0, "trust change is shown with its reason");
   await walkTo(4, -7.6, 0.8, { label: "round the teal stall" });
