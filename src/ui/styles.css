@@ -399,8 +399,9 @@ body.high-contrast button:focus-visible, body.high-contrast button:hover { backg
 .story-card.title-page h2 { font-style: italic; }
 .story-card.closing { text-align: center; }
 .story-card.closing h2 { font-style: italic; font-weight: normal; font-size: clamp(1.4rem, 2.8vw, 2rem); }
-.story-card.epilogue .story-html { display: grid; gap: 0.6rem; max-height: 55vh; overflow: auto; }
-.story-card .epi { display: grid; grid-template-columns: 11rem 1fr; gap: 0.8rem; font-size: calc(1rem * var(--text-scale)); line-height: 1.45; }
+.story-card.epilogue { padding-top: 1.4rem; padding-bottom: 1.4rem; }
+.story-card.epilogue .story-html { display: grid; gap: 0.4rem; max-height: 64vh; overflow: auto; }
+.story-card .epi { display: grid; grid-template-columns: 10rem 1fr; gap: 0.8rem; font-size: calc(0.92rem * var(--text-scale)); line-height: 1.35; }
 .story-card .epi b { color: #8e4a32; }
 .story-card.credits { text-align: center; }
 .story-card.credits .story-html { max-height: 55vh; overflow: hidden; }

@@ -625,7 +625,11 @@ export class Game {
     const i = this.input;
     switch (this.mode) {
       case "title":
-        this.padNav(this.menus.title, null);
+        // settings, controls, the endings gallery and confirmations open over the title
+        if (!this.menus.overlay.hidden) {
+          if (i.keyPressed("pause")) this.menus.goBack();
+          else this.padNav(this.menus.overlay, () => this.menus.goBack());
+        } else this.padNav(this.menus.title, null);
         break;
       case "playing":
         if (i.pressed("pause")) this.pause();
